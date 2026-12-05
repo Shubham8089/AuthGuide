@@ -58,7 +58,6 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
                 </div>
                 <div className="mt-2"><Markdown text={s.detail} /></div>
                 <div className="mt-2"><ClaimRefs keys={s.claimKeys} claims={claims} /></div>
-                <Feedback slug={appSlug} guideId={guideId} stepOrder={s.order} />
               </Card>
             </li>
           ))}
