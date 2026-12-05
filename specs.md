@@ -155,13 +155,15 @@ Next.js Route Handlers on Vercel (Node runtime, Fluid compute)
 | Layer | Choice | Notes |
 |---|---|---|
 | Framework | Next.js 15 (App Router), TypeScript, React 19 | Pin exact versions in `package.json`. |
-| Styling | Tailwind CSS v4 | Plain, clean docs-like UI. Light + dark. |
+| Styling | Tailwind CSS v4 | Plain, clean docs-like UI. Light theme. |
 | Validation | Zod | Single schema file shared by pipeline, API, UI. |
 | DB | Supabase (Postgres) via `@supabase/supabase-js` v2 | Server-only client with service role. |
 | LLM | Anthropic API via `@anthropic-ai/sdk` | `claude-haiku-5-5` (extract), `claude-sonnet-5-5` (synthesize, tailor). |
 | Search | Brave Search API (`https://api.search.brave.com/res/v1/web/search`) | Header `X-Subscription-Token`. |
-| HTML→text | `@mozilla/readability` + `linkedom` (or `jsdom`) + `turndown` | Keep it lightweight for serverless. |
-| Hosting | Vercel (Git integration, auto-deploy on push to `main`) | Preview deploys on PRs. |
+| HTML→text | `@mozilla/readability` + `linkedom` + `turndown` | jsdom crashed on Vercel (ESM); linkedom is used. |
+| Hosting | Vercel (Git integration, auto-deploy on push to `main`) | Functions pinned to `bom1` (Mumbai) next to Supabase ap-south-1; ISR `revalidate = 60`. |
+| UI kit | shadcn/ui (Radix), Geist, Lucide | Light Attio/Notion style. |
+| Logos | logo.dev PNG | Letter-tile fallback; per-slug overrides in `src/lib/site.ts`. |
 | Package manager | pnpm (or npm if pnpm unavailable) | Commit the lockfile. |
 
 **Why Supabase over Neon:** we need Postgres plus a dashboard to inspect guides/claims during
@@ -809,9 +811,9 @@ All responses JSON, errors `{ error: { code, message } }`. All inputs validated 
 Design: clean documentation feel, readable at phone width, light/dark. No heavy animation.
 
 **Home `/`**
-- Title "AuthGuide" + one-liner: "How hard is it to get your OAuth app approved? Find out before you build."
+- Hero: "Efficient way to build OAuth" + "Get the shortest path to a working setup: exact steps, hidden blockers and faster alternatives." Search box, example chips, wireframe guide illustration on the right.
 - Search input (name or URL). Typing filters the library; Enter on no match → "Generate a guide for '{q}'" button → POST /api/generate → go to `/jobs/:id`.
-- Library grid: cards with name, category, difficulty pill, approval wait, overall confidence, "Seeded"/"Generated" tag.
+- "Browse all apps": equal-size cards with logo, name, category badge, effort, confidence and approval wait. No "AI" or "Seeded" tags.
 
 **App page `/apps/:slug`**
 - Header: name, website, docs root, "Last researched", sources count, Re-research button (rate-limited).
@@ -825,7 +827,7 @@ Design: clean documentation feel, readable at phone width, light/dark. No heavy 
 - Every factual line shows a small confidence pill; click → evidence drawer (quotes, links, tier, verified check, dates, conflicts).
 
 **Job page `/jobs/:id`**
-- Vertical timeline of `job_events`, polling every 1.5 s. Spinner on current step. On `done` → auto-redirect to `/apps/:slug`. On `failed` → message + retry.
+- Plain 7-step checklist (Find the site, Read the docs, Collect facts, Check community, Write the guide, Verify quotes, Ready) with a timer, mapped from `job_events` steps (polling every 1.5 s). No log lines. On `done` → redirect to `/apps/:slug`. On `failed` → one calm sentence + enter-the-website link.
 
 **Method page `/method`**
 - Explains tiers, rubric, verification, what "Tested" means, limitations. (Mirrors §10 in plain words.)
@@ -879,6 +881,7 @@ RATE_LIMIT_SALT=
 APP_BASE_URL=
 MODEL_EXTRACT=claude-haiku-5-5
 MODEL_SYNTH=claude-sonnet-5-5
+NEXT_PUBLIC_LOGO_DEV_TOKEN=   # optional, publishable logo.dev token
 ```
 
 Rules:
@@ -926,7 +929,7 @@ Request in one batch the hosts needed to build and test here: `api.anthropic.com
 
 ## 21. Seed library (demo apps) and known facts
 
-Seed four providers with deliberately different challenges, plus one live unfamiliar test.
+Current library (seeded through the UI): Attio, Jira, Calendly, Google Drive, LinkedIn, Pactbase, Slack, Tray, Visual Studio. The table below is the original plan.
 
 | App | Why it's in the demo | Expected verdict (to be confirmed by pipeline + verification) |
 |---|---|---|
