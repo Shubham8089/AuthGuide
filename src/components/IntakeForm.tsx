@@ -40,7 +40,7 @@ export function IntakeForm({ slug, appName, followups }: { slug: string; appName
 
   return (
     <form onSubmit={submit} className="space-y-5">
-      <p className="text-sm text-muted">All answers are optional. Skipped questions fall back to the general guide.</p>
+      <p className="text-sm text-muted">All optional.</p>
       {questions.map((q) => {
         const sel = answers[q.id];
         return (
@@ -52,7 +52,7 @@ export function IntakeForm({ slug, appName, followups }: { slug: string; appName
                 const on = Array.isArray(sel) ? sel.includes(o.value) : sel === o.value;
                 return (
                   <button key={o.value} type="button" aria-pressed={on} title={o.description} onClick={() => set(q, o.value)}
-                    className={`rounded-full border px-3 py-1 text-sm ${on ? "border-accent bg-accent text-background" : "border-border bg-card hover:border-accent"}`}>
+                    className={`rounded-full border px-3 py-1 text-sm ${on ? "border-accent bg-accent text-white" : "border-border bg-white hover:border-accent"}`}>
                     {o.label}
                   </button>
                 );
@@ -62,8 +62,9 @@ export function IntakeForm({ slug, appName, followups }: { slug: string; appName
         );
       })}
       {error && <p role="alert" className="text-sm" style={{ color: "var(--low-fg)" }}>{error}</p>}
-      <button type="submit" disabled={busy} className="w-full rounded-lg bg-foreground px-4 py-2.5 font-medium text-background disabled:opacity-60">
-        {busy ? "Tailoring your plan…" : "Tailor my guide"}
+      <button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-lg bg-foreground px-4 py-2.5 font-medium text-background disabled:opacity-70">
+        {busy && <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
+        {busy ? "Tailoring… takes ~1 min" : "Tailor guide"}
       </button>
     </form>
   );

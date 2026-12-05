@@ -1,5 +1,9 @@
-// Per-run budget: 240 s wall clock and $0.60 LLM spend (specs §12).
+// Per-run budget: 240 s soft wall clock and $0.60 LLM spend (specs §12).
+// HARD_MS (< Vercel maxDuration 300 s) caps any single LLM call so a late call cannot overrun the function.
 export const MAX_MS = 240_000;
+export const HARD_MS = 270_000;
+// Tailoring: soft/hard wall clock for the whole step.
+export const TAILOR_MS = 95_000;
 export const MAX_USD = 0.6;
 
 export class BudgetExceeded extends Error {

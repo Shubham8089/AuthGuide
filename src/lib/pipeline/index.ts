@@ -12,6 +12,7 @@ import { persistResult, verifyAndScore } from "./verify";
 import type { Deps, FetchedSource } from "./types";
 
 export { tailorGuide, TailorError } from "./tailor";
+export { generateDraft, DraftError } from "./drafts";
 export { normalizeIntake, intakeHash } from "./util";
 export { CORE_QUESTIONS } from "./questions";
 export { MAX_MS, MAX_USD } from "./budget";

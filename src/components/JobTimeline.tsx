@@ -20,7 +20,7 @@ export function JobTimeline({ jobId }: { jobId: string }) {
     async function tick() {
       try {
         const res = await fetch(`/api/jobs/${jobId}?after=${last.current}`, { cache: "no-store" });
-        if (res.status === 404) { setStatus("failed"); setError("Job not found."); return; }
+        if (res.status === 404) { setStatus("failed"); setError("Not found."); return; }
         const j = (await res.json()) as Job;
         if (stop) return;
         if (j.events.length) {
@@ -30,7 +30,7 @@ export function JobTimeline({ jobId }: { jobId: string }) {
         setStatus(j.status);
         if (j.appSlug) setSlug(j.appSlug);
         if (j.status === "done" && j.appSlug) { setTimeout(() => router.push(`/apps/${j.appSlug}`), 1200); return; }
-        if (j.status === "failed") { setError(j.error ?? "The research run failed."); return; }
+        if (j.status === "failed") { setError(j.error ?? "Research failed."); return; }
       } catch { /* transient; keep polling */ }
       if (!stop) timer = setTimeout(tick, 1500);
     }
@@ -56,12 +56,12 @@ export function JobTimeline({ jobId }: { jobId: string }) {
         )}
       </ol>
       {status === "done" && slug && (
-        <p className="mt-6 text-sm">Done. Opening the guide… <Link className="text-accent underline" href={`/apps/${slug}`}>Open now</Link></p>
+        <p className="mt-6 text-sm">Done. <Link className="text-accent underline" href={`/apps/${slug}`}>Open guide</Link></p>
       )}
       {status === "failed" && (
         <div className="mt-6 rounded-lg border border-border bg-card p-4 text-sm">
           <p role="alert" style={{ color: "var(--low-fg)" }}>{error}</p>
-          <Link href="/" className="mt-2 inline-block text-accent underline">Back to the library to retry</Link>
+          <Link href="/" className="mt-2 inline-block text-accent underline">Back to library</Link>
         </div>
       )}
     </div>

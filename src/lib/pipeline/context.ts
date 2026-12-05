@@ -1,13 +1,16 @@
 import type { z } from "zod";
-import { Budget } from "./budget";
+import { Budget, BudgetExceeded, HARD_MS } from "./budget";
 import type { Deps, Step } from "./types";
 
 /** Per-run context: deps + budget + event emitter + budget-aware LLM wrapper. */
 export class RunContext {
   budget: Budget;
   notFound: string[] = [];
-  constructor(public jobId: string, public deps: Deps) {
-    this.budget = new Budget(deps.now);
+  /** Wall-clock ceiling for any single LLM call (ms since run start). */
+  hardMs: number;
+  constructor(public jobId: string, public deps: Deps, limits: { maxMs?: number; hardMs?: number } = {}) {
+    this.budget = new Budget(deps.now, limits.maxMs);
+    this.hardMs = limits.hardMs ?? HARD_MS;
   }
 
   async emit(step: Step, message: string, data?: unknown) {
@@ -17,9 +20,12 @@ export class RunContext {
   }
 
   /** Budget-checked JSON LLM call. Throws BudgetExceeded before calling if a cap is hit. */
-  async llm<T>(opts: { model: "extract" | "synth"; system: string; user: string; schema: z.ZodType<T>; maxTokens: number }): Promise<T> {
+  async llm<T>(opts: { model: "extract" | "synth"; system: string; user: string; schema: z.ZodType<T>; maxTokens: number; timeoutMs?: number }): Promise<T> {
     this.budget.assertOk();
-    const { data, costUsd } = await this.deps.callJSON({ ...opts, jobId: this.jobId });
+    const left = this.hardMs - this.budget.elapsedMs;
+    if (left < 3_000) throw new BudgetExceeded("time");
+    const timeoutMs = Math.min(opts.timeoutMs ?? left, left);
+    const { data, costUsd } = await this.deps.callJSON({ ...opts, timeoutMs, jobId: this.jobId });
     this.budget.add(costUsd);
     return data;
   }

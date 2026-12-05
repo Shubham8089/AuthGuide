@@ -6,7 +6,7 @@ export function CopyButton({ text, label = "Copy", className = "" }: { text: str
   return (
     <button
       type="button"
-      className={`rounded border border-border bg-card px-2.5 py-1 text-xs font-medium hover:border-accent ${className}`}
+      className={`rounded border border-border bg-white px-2.5 py-1 text-xs font-medium hover:border-accent ${className}`}
       onClick={async () => {
         try { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500); } catch {}
       }}
@@ -21,7 +21,7 @@ export function CopyLinkButton() {
   return (
     <button
       type="button"
-      className="rounded border border-border bg-card px-3 py-1.5 text-sm font-medium hover:border-accent"
+      className="rounded border border-border bg-white px-3 py-1.5 text-sm font-medium hover:border-accent"
       onClick={async () => {
         try { await navigator.clipboard.writeText(window.location.href); setDone(true); setTimeout(() => setDone(false), 1500); } catch {}
       }}

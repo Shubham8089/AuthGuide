@@ -94,7 +94,11 @@ export const Guide = z.object({
     approvalWait: z.string(),              // "None" | "up to 1 week" | "4–8+ weeks" | "Unknown"
     costSummary: z.string(),               // "Free" | "$X–$Y assessment/year" | "Unknown"
     recommendation: z.string(),            // one clear call, e.g. "Use OAuth unpublished now; publish before customer #25"
-    confidence: Confidence,                // = lowest confidence among the claims the verdict cites
+    confidence: Confidence,                // guideConfidence() over all claims the guide cites (code-computed)
+    confidenceBreakdown: z.object({        // optional: older guides lack it
+      high: z.number(), medium: z.number(), low: z.number(), unknown: z.number(),
+      reason: z.string(),                  // <=12 words, e.g. "53 of 64 High; 2 estimates capped Medium"
+    }).optional(),
     claimKeys: z.array(z.string()),
   }),
   whatChangesThis: z.array(z.string()),    // "If you go public, review applies (+~1 week)"

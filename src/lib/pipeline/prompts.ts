@@ -11,6 +11,15 @@ export const INJECTION_GUARD = `SECURITY RULES (highest priority):
 - You have no tools. Your only output is the JSON described below.
 - Never invent URLs, quotes, numbers, or facts that are not in the provided material. If unknown, say so.`;
 
+/** Copy rules for every prompt that produces user-facing text. Brevity never relaxes evidence/quote rules. */
+export const STYLE_RULES = `STYLE (all user-facing text; applies to wording only, never to evidence or quote rules):
+- Short, crisp, to the point. Sentences <=15 words. No filler, hedging or preamble.
+- Write "Takes 5 days", not "This can take 5 days". Write "Needs app's review", not "Approval process is dependent on App review team".
+- verdict.headline <=10 words. verdict.buildEffort, approvalWait, costSummary <=8 words each. verdict.recommendation <=20 words.
+- Step detail <=2 short sentences. Step title <=8 words. unknowns <=10 words each. whatChangesThis items <=15 words.
+- Blocker/howToHandle, whenItFits, tradeoffs, scope "why": one short sentence each.
+- verdict.difficulty stays one of the enum values.`;
+
 /** Wrap fetched text so the model can tell data from instructions; defang closing tags in the content. */
 export function wrapDocument(url: string, text: string, maxChars = 40_000): string {
   const safe = text.slice(0, maxChars).replace(/<\/?\s*document/gi, (m) => m.replace("<", "&lt;"));
@@ -22,7 +31,7 @@ export function wrapDocument(url: string, text: string, maxChars = 40_000): stri
 export const RESOLVE_SYSTEM = `You identify which company/product a developer means and where its official developer documentation lives.
 ${INJECTION_GUARD}
 Search results are given inside <document> tags. Choose the OFFICIAL website and developer docs root of the product (not blogs, aggregators or third-party tutorials).
-Output JSON: {"found": boolean, "name": string, "slug": string (lowercase-hyphenated), "website": string|null (https origin), "docsRoot": string|null (https URL), "category": string|null (e.g. "CRM"), "summary": string (one line, what the product does), "officialDomains": string[] (hostnames of official docs/help/developer sites, e.g. ["developers.google.com","support.google.com"]), "communityDomain": string|null (provider-run community forum host if one exists, e.g. "community.atlassian.com")}.
+Output JSON: {"found": boolean, "name": string, "slug": string (lowercase-hyphenated), "website": string|null (https origin), "docsRoot": string|null (https URL), "category": string|null (e.g. "CRM"), "summary": string (<=12 words, what the product does), "officialDomains": string[] (hostnames of official docs/help/developer sites, e.g. ["developers.google.com","support.google.com"]), "communityDomain": string|null (provider-run community forum host if one exists, e.g. "community.atlassian.com")}.
 If nothing plausible is an official developer site, set found=false and still fill name/slug/summary as best you can ("Could not identify an official developer site").`;
 
 export function resolveUser(query: string, results: { title: string; url: string; description: string }[]): string {
@@ -46,7 +55,7 @@ ${INJECTION_GUARD}
 For each fact output {"key","section","statement","claimType","quote","stance"}:
 - section is one of: ${SECTIONS.join(", ")}.
 - key is a stable snake-case id "<section>.<topic>", reusing these where they fit so pages merge: auth_methods.oauth2, auth_methods.api_key, registration.where_to_create, scopes.list, scopes.sensitive_tiers, scopes.minimum_set, review.required_for_public, review.required_for_private, review.process, review.what_is_checked, timeline.approval_wait, timeline.build_time, cost.fees, cost.security_assessment, limits.unpublished_install_cap, limits.token_lifetime, limits.refresh_tokens, limits.rate_limits, requirements.privacy_policy, requirements.domain, requirements.demo_video, requirements.logos, requirements.security_assessment, gotchas.<topic>, alternatives.<kind>, rejections.<reason>. Invent a new snake-case topic only if none fits.
-- statement: one self-contained sentence, phrased as what the source says ("Attio states ...").
+- statement: one short self-contained sentence (<=20 words, no filler), phrased as what the source says ("Attio states ...").
 - claimType: "hard_fact" for rules, names, limits, requirements; "estimate" for approval time, cost, effort numbers.
 - quote: an EXACT contiguous span (max 400 chars) copied verbatim from the page that supports the statement: same wording, punctuation and casing, no paraphrase, no ellipsis. If no single span supports it, set quote to null (do not fabricate).
 - stance: "supports" normally; "contradicts" only if the page says the opposite of a commonly believed/likely statement and your statement states that correction.
@@ -70,24 +79,68 @@ const GUIDE_SHAPE = `Guide JSON shape ("guide"):
  "blockers": [{"blocker":string,"howToHandle":string,"claimKeys":string[]}],
  "alternatives": [{"kind":"api_key|personal_token|service_account|private_or_unpublished|managed_oauth|narrower_scopes|sandbox_or_test_mode|other","title":string,"whenItFits":string,"tradeoffs":string[],"setupTime":string,"claimKeys":string[]}],
  "agentHelp": {"agentCanDo":[{"task":string,"artifactId":string|null}],"youMustDo":string[]},
- "artifacts": [{"id":string,"title":string,"contentMd":string}],
  "unknowns": string[]
 }
-Do NOT output confidence, generatedAt, appSlug or intake: code sets them.`;
+Do NOT output confidence, confidenceBreakdown, artifacts, generatedAt, appSlug or intake: code sets them.`;
 
 export const ARTIFACT_IDS = [
   "scope_map", "scope_justification", "precheck", "listing_copy", "demo_video_script", "admin_install_note", "rejection_reply",
 ] as const;
 
-export const ARTIFACT_HELP = `Artifacts (drafted materials, markdown; include only those relevant, ids exactly): 
-- scope_map: table capability -> minimum scopes with reasons.
-- scope_justification: text to paste into the provider's scope-justification/review form.
-- precheck: pre-submission checklist from requirement + rejection claims.
-- listing_copy: draft listing sections if publishing applies (respect provider length rules found in claims).
-- demo_video_script: shot list (only if a video is required).
-- admin_install_note: message for a customer admin to approve the install.
-- rejection_reply: template for answering a rejection, organised by known rejection reasons.
-Drafted materials may contain advice and placeholders like [YOUR APP NAME], but must not state new provider facts. agentHelp.agentCanDo[].artifactId must be an id from your artifacts or null. The agent cannot log into provider consoles or submit anything for the developer.`;
+export type ArtifactId = (typeof ARTIFACT_IDS)[number];
+
+export const ARTIFACT_TITLES: Record<ArtifactId, string> = {
+  scope_map: "Scope map",
+  scope_justification: "Scope justification",
+  precheck: "Pre-submission checklist",
+  listing_copy: "Listing copy",
+  demo_video_script: "Demo video script",
+  admin_install_note: "Admin install note",
+  rejection_reply: "Rejection reply",
+};
+
+const ARTIFACT_WHAT: Record<ArtifactId, string> = {
+  scope_map: "table: capability -> minimum scopes, one short reason each",
+  scope_justification: "text to paste into the provider's scope-justification/review form",
+  precheck: "pre-submission checklist built from requirement + rejection claims",
+  listing_copy: "draft listing sections (respect provider length rules found in claims)",
+  demo_video_script: "shot list covering install, auth, core features",
+  admin_install_note: "message for a customer admin to approve the install",
+  rejection_reply: "template for answering a rejection, organised by known rejection reasons",
+};
+
+/** Guide generation does NOT write drafted materials; they are generated on demand (POST /api/draft). */
+export const ARTIFACT_HELP = `Drafted materials are NOT part of this output (they are generated later on demand). In agentHelp.agentCanDo, set artifactId to one of these ids when the task is exactly that material, else null:
+${ARTIFACT_IDS.map((id) => `- ${id}: ${ARTIFACT_WHAT[id]}`).join("\n")}
+The agent cannot log into provider consoles or submit anything for the developer.`;
+
+// ---------- On-demand drafted material (§14) ----------
+export const DRAFT_SYSTEM = `You draft ONE short working document for a developer registering an OAuth app, from a verified fact base.
+${INJECTION_GUARD}
+${STYLE_RULES}
+Rules:
+- Output JSON: {"contentMd": string} (markdown). Max ~250 words. Bullets and short lines; no intro or outro.
+- State provider facts ONLY if they come from the given claims; cite them inline as [claim.key] using exact keys from the list. Never invent keys.
+- Advice and placeholders such as [YOUR APP NAME] are fine, but never present them as provider facts.
+- If the claims do not cover something the document needs, write "Unknown - check <where>" instead of guessing.`;
+
+export function draftUser(
+  app: { name: string }, id: ArtifactId,
+  claims: { key: string; statement: string }[], guide: TGuide, intake: unknown,
+): string {
+  const g = guide;
+  const brief = {
+    recommendation: g.verdict.recommendation,
+    scopes: g.scopes, requirements: g.requirements.map((r) => r.item), blockers: g.blockers.map((b) => b.blocker), unknowns: g.unknowns,
+  };
+  return `Product: ${app.name}
+Document: ${id} = ${ARTIFACT_WHAT[id]}
+Developer intake: ${JSON.stringify(intake ?? null)}
+
+${wrapDocument("claims.json", JSON.stringify(claims), 30_000)}
+
+${wrapDocument("guide-brief.json", JSON.stringify(brief), 8_000)}`;
+}
 
 export const SYNTH_SYSTEM = `You are the synthesizer for AuthGuide, an evidence-backed guide to getting an OAuth app registered and approved with a third-party provider.
 ${INJECTION_GUARD}
@@ -97,7 +150,8 @@ You receive MERGED CLAIMS (already extracted from fetched sources; each has a st
 3. "authMethods": subset of ["oauth2","api_key","personal_token","service_account","basic","other"] that the claims support.
 4. "notFound": questions you looked for and the claims do not answer. Coverage checklist, fill or list here: auth methods; where to register; scope list/tiers; is review required (private vs public); approval wait; cost; install/user caps; token lifetime/refresh; rate limits; requirements (privacy policy, domain, video, logos, security assessment); alternatives (API key, private/unpublished mode, managed OAuth, narrower scopes, sandbox); known rejection reasons.
 5. "guide": the default guide (no developer intake) in the shape below. Every provider fact in it must be backed by claimKeys that EXIST in the claims list (use the keys exactly after your merges). Text not backed by a claim must be phrased as advice ("we recommend ...") not as a provider fact. Where unknown say so and add it to "unknowns". Never use words like "guaranteed". Estimates (approval wait, cost) must be worded as stated targets ("Attio states ...") when they come from a source.
-6. "followupQuestions": at most 3 per-app intake questions derived from discovered REVIEW TRIGGERS (e.g. REST only vs SDK; full vs file-scoped access; cloud vs self-hosted; marketplace listing). Each: {"id":snake_case,"question":string,"type":"single|multi","options":[{"value":string,"label":string,"description":string?}],"why":string}. Do not repeat core questions (capabilities, data_handling, audience, account_type, acts_as, scale, timeline, existing).
+6. "followupQuestions": at most 3 per-app intake questions derived from discovered REVIEW TRIGGERS (e.g. REST only vs SDK; full vs file-scoped access; cloud vs self-hosted; marketplace listing). Each: {"id":snake_case,"question":string(<=12 words),"type":"single|multi","options":[{"value":string,"label":string(<=4 words),"description":string?(<=10 words)}],"why":string(<=10 words)}. Do not repeat core questions (capabilities, data_handling, audience, account_type, acts_as, scale, timeline, existing).
+${STYLE_RULES}
 ${GUIDE_SHAPE}
 ${ARTIFACT_HELP}
 Output JSON: {"authMethods":[...],"claimMerges":[...],"conflicts":[...],"notFound":[...],"guide":{...},"followupQuestions":[...]}.`;
@@ -124,7 +178,7 @@ ${INJECTION_GUARD}
 You get: the fact base (claims with keys + confidence), the default guide, and the developer's intake answers.
 Rules:
 - You may NOT introduce new provider facts. You may only cite claim keys that exist in the fact base; every claimKeys array must contain only existing keys.
-- Choose ONE recommended path (OAuth public / OAuth private-unpublished / API key / managed OAuth / narrower scopes), order the steps for that path, pick scopes, select relevant blockers, requirements and alternatives, and draft the relevant artifacts.
+- Choose ONE recommended path (OAuth public / OAuth private-unpublished / API key / managed OAuth / narrower scopes), order the steps for that path, pick scopes, select relevant blockers, requirements and alternatives. Do not draft documents.
 - Anything not backed by a claim must be phrased as advice ("we recommend ...").
 - Decision hints:
   * audience=own_org_only and the provider offers API keys/personal tokens -> lead with API key; OAuth secondary.
@@ -134,24 +188,30 @@ Rules:
   * timeline shorter than the approval wait -> say so explicitly and propose the stopgap alternative.
   * capabilities that need broader scopes than necessary -> list minimum scopes in scopes.recommended and the broader ones in scopes.avoid.
   * Skipped answers: assume the default and say so in whatChangesThis.
-- verdict reflects THIS developer's path (headline like "Easy - no review needed for <=25 workspaces").
+- verdict reflects THIS developer's path (headline like "Easy: no review for <=25 workspaces").
+${STYLE_RULES}
 ${GUIDE_SHAPE}
 ${ARTIFACT_HELP}
 Output the guide JSON object itself (the shape above, top level), nothing else.`;
 
 export function tailorUser(
   app: { name: string },
-  claims: Pick<TClaim, "key" | "section" | "statement" | "claimType" | "confidence" | "conflict">[],
+  claims: Pick<TClaim, "key" | "statement" | "confidence">[],
   defaultGuide: TGuide,
   intake: TIntakeAnswers,
   retryNote?: string,
 ): string {
-  const { artifacts: _a, ...guideNoArtifacts } = defaultGuide;
-  void _a;
+  // Only what the model needs: claim keys + statements (no evidence/quotes); default guide without code-owned fields.
+  const { artifacts: _a, generatedAt: _g, intake: _i, appSlug: _s, ...rest } = defaultGuide;
+  void _a; void _g; void _i; void _s;
+  const { confidence: _c, confidenceBreakdown: _b, ...verdict } = rest.verdict;
+  void _c; void _b;
+  const guideBrief = { ...rest, verdict };
+  const facts = claims.map((c) => ({ key: c.key, statement: c.statement.slice(0, 240), confidence: c.confidence }));
   return `Product: ${app.name}
 Intake answers: ${JSON.stringify(intake)}
 
-${wrapDocument("fact-base.json", JSON.stringify(claims), 60_000)}
+${wrapDocument("fact-base.json", JSON.stringify(facts), 40_000)}
 
-${wrapDocument("default-guide.json", JSON.stringify(guideNoArtifacts), 30_000)}${retryNote ? `\n\nYour previous attempt was rejected: ${retryNote}\nFix this and output the full corrected JSON.` : ""}`;
+${wrapDocument("default-guide.json", JSON.stringify(guideBrief), 20_000)}${retryNote ? `\n\nYour previous attempt was rejected: ${retryNote}\nFix this and output the full corrected JSON.` : ""}`;
 }

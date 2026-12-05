@@ -68,6 +68,8 @@ export interface LlmCall {
   user: string;
   schema: z.ZodType<unknown>;
   maxTokens: number;
+  /** Total wall-clock cap for the call (incl. its internal retry). */
+  timeoutMs?: number;
   jobId?: string;
 }
 export type CallJSON = <T>(opts: Omit<LlmCall, "schema"> & { schema: z.ZodType<T> }) => Promise<{ data: T; costUsd: number }>;
@@ -109,6 +111,9 @@ export interface Store {
   replaceClaims(appId: string, claims: TClaim[]): Promise<void>;
   addJobEvent(jobId: string, step: string, message: string, data?: unknown): Promise<void>;
   updateJob(jobId: string, patch: Record<string, unknown>): Promise<void>;
+  /** Optional (on-demand drafts): load / replace a saved tailored guide row. */
+  getGuide?(id: string): Promise<{ id: string; app_id: string; guide: TGuide } | null>;
+  updateGuide?(id: string, guide: TGuide): Promise<void>;
 }
 
 export interface Deps {

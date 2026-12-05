@@ -25,22 +25,22 @@ export default async function AppPage({ params }: P) {
           {app.category && <span>{app.category}</span>}
           {app.website && <a className="underline" href={app.website} target="_blank" rel="noopener noreferrer">{app.website.replace(/^https?:\/\//, "")}</a>}
           {app.docs_root && <a className="underline" href={app.docs_root} target="_blank" rel="noopener noreferrer">Docs</a>}
-          {app.last_researched_at && <span>Researched {new Date(app.last_researched_at).toLocaleDateString("en", { dateStyle: "medium" })}</span>}
+          {app.last_researched_at && <span>{new Date(app.last_researched_at).toLocaleDateString("en", { dateStyle: "medium" })}</span>}
           {factBase && <span>{factBase.sourcesUsed.length} sources</span>}
         </p>
       </header>
 
       {!defaultGuide ? (
         <p className="rounded-lg border border-border bg-card p-4 text-sm">
-          {app.status === "failed" ? "Research for this app failed. " : "No guide is ready yet. "}
-          <Link href="/" className="text-accent underline">Back to the library</Link>
+          {app.status === "failed" ? "Research failed. " : "No guide yet. "}
+          <Link href="/" className="text-accent underline">Library</Link>
         </p>
       ) : (
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <div className="min-w-0 lg:order-1"><GuideView guide={defaultGuide} factBase={factBase} /></div>
+          <div className="min-w-0 lg:order-1"><GuideView guide={defaultGuide} factBase={factBase} slug={app.slug} /></div>
           <aside className="lg:order-2">
             <details open className="rounded-lg border border-border bg-card p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
-              <summary className="font-semibold">Tailor this guide to your case</summary>
+              <summary className="font-semibold">Tailor guide</summary>
               <div className="mt-3"><IntakeForm slug={app.slug} appName={app.name} followups={followupQuestions} /></div>
             </details>
           </aside>

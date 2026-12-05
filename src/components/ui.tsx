@@ -22,7 +22,7 @@ export function ConfidencePill({ level, prefix }: { level: Conf | string | null;
 }
 
 const TIER_LABEL: Record<string, string> = {
-  official: "Official", provider_community: "Provider community", dev_community: "Dev community", other: "Other",
+  official: "Official", provider_community: "Provider forum", dev_community: "Community", other: "Other",
 };
 export function SourceChip({ url, tier }: { url: string; tier: string }) {
   let host = url;
@@ -37,7 +37,7 @@ export function SourceChip({ url, tier }: { url: string; tier: string }) {
 }
 
 export function TestedBadge() {
-  return <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium" title="A person or agent performed this step">Tested</span>;
+  return <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium" title="Someone did this step">Tested</span>;
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -61,7 +61,7 @@ export function DifficultyPill({ d }: { d: string | null }) {
   return (
     <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium"
       style={{ background: `var(--${tone}-bg)`, color: `var(--${tone}-fg)` }}>
-      {DIFF_LABEL[key]}
+      {key === "unknown" ? "Effort: Unknown" : `Effort: ${DIFF_LABEL[key]}`}
     </span>
   );
 }

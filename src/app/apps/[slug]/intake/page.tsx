@@ -10,8 +10,8 @@ export default async function IntakePage({ params }: { params: Promise<{ slug: s
   if (!d) notFound();
   return (
     <div className="mx-auto max-w-xl">
-      <Link href={`/apps/${d.app.slug}`} className="text-sm text-muted underline">← {d.app.name} guide</Link>
-      <h1 className="mb-4 mt-2 text-2xl font-semibold tracking-tight">Tailor the {d.app.name} guide</h1>
+      <Link href={`/apps/${d.app.slug}`} className="text-sm text-muted underline">← {d.app.name}</Link>
+      <h1 className="mb-4 mt-2 text-2xl font-semibold tracking-tight">Tailor {d.app.name}</h1>
       <IntakeForm slug={d.app.slug} appName={d.app.name} followups={d.followupQuestions} />
     </div>
   );

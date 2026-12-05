@@ -319,6 +319,11 @@ export async function getGuideByIntake(
   return must(res, "getGuideByIntake") as GuideRow | null;
 }
 
+/** Replace the stored guide JSON of an existing guides row (used to cache on-demand drafts). */
+export async function updateGuide(id: string, guide: TGuide): Promise<void> {
+  must(await getDb().from("guides").update({ guide }).eq("id", id).select("id").single(), "updateGuide");
+}
+
 export async function getGuide(id: string): Promise<{ guide: GuideRow; app: AppRow } | null> {
   const res = await getDb().from("guides").select("*").eq("id", id).maybeSingle();
   const guide = must(res, "getGuide") as GuideRow | null;

@@ -30,20 +30,20 @@ export default async function SharedGuide({ params }: P) {
   const tags = chips(r.guide.intake);
   return (
     <div>
-      <Link href={`/apps/${r.app.slug}`} className="text-sm text-muted underline">← {r.app.name} overview</Link>
+      <Link href={`/apps/${r.app.slug}`} className="text-sm text-muted underline">← {r.app.name} </Link>
       <div className="mb-6 mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{r.app.name}: your OAuth plan</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{r.app.name} plan</h1>
           {tags.length > 0 ? (
             <p className="mt-2 flex flex-wrap items-center gap-1.5 text-sm">
-              <span className="text-muted">Tailored for:</span>
-              {tags.map((t, i) => <span key={i} className="rounded-full border border-border bg-card px-2 py-0.5 text-xs">{t}</span>)}
+              <span className="text-muted">For:</span>
+              {tags.map((t, i) => <span key={i} className="rounded-full border border-border bg-white px-2 py-0.5 text-xs">{t}</span>)}
             </p>
-          ) : <p className="mt-1 text-sm text-muted">General guide (no intake answers).</p>}
+          ) : <p className="mt-1 text-sm text-muted">General guide.</p>}
         </div>
         <CopyLinkButton />
       </div>
-      <GuideView guide={r.guide} factBase={r.factBase} />
+      <GuideView guide={r.guide} factBase={r.factBase} slug={r.app.slug} guideId={(await params).guideId} />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { ProcessFlow } from "@/components/Flow";
 import { Library } from "@/components/Library";
 import { listApps } from "./_server/backend";
 
@@ -9,9 +10,13 @@ export default async function Home() {
     <div>
       <section className="mb-8">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">AuthGuide</h1>
-        <p className="mt-2 max-w-2xl text-lg text-muted">How hard is it to get your OAuth app approved? Find out before you build.</p>
+        <p className="mt-2 max-w-2xl text-lg text-muted">OAuth approval, rated before you build.</p>
       </section>
       <Library apps={apps} />
+      <section className="mt-10">
+        <h2 className="mb-3 text-lg font-semibold tracking-tight">How it works</h2>
+        <ProcessFlow />
+      </section>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { guideBreakdown, guideConfidence } from "../confidence";
 import type { TClaim, TGuide } from "../schema";
 import type { AppInfo, TIntakeAnswers } from "./types";
 
@@ -122,14 +123,18 @@ export function pruneClaimKeys<G>(guide: G, valid: Set<string>): G {
 }
 
 /**
- * Recompute confidences that derive from claims: verdict.confidence and alternatives[].confidence
- * = lowest among the claims they cite (unknown if none). The LLM never sets these.
+ * Recompute guide-level confidences in code (the LLM never sets them), using guideConfidence (lib/confidence.ts):
+ * - verdict.confidence + verdict.confidenceBreakdown: over ALL distinct claims the guide cites.
+ * - alternatives[].confidence: over each alternative's own cited claims.
+ * Unknown keys are ignored; no cited claims -> unknown.
  */
 export function applyGuideConfidences<G extends Pick<TGuide, "verdict" | "alternatives">>(guide: G, claims: TClaim[]): G {
-  const byKey = new Map(claims.map((c) => [c.key, c.confidence]));
-  const lowest = (keys: string[]) => lowestOf(keys.filter((k) => byKey.has(k)).map((k) => byKey.get(k)!));
-  (guide.verdict as { confidence: Confidence }).confidence = lowest(guide.verdict.claimKeys);
-  for (const alt of guide.alternatives) (alt as { confidence: Confidence }).confidence = lowest(alt.claimKeys);
+  const byKey = new Map(claims.map((c) => [c.key, c]));
+  const pick = (keys: string[]) => [...new Set(keys)].filter((k) => byKey.has(k)).map((k) => byKey.get(k)!);
+  const cited = pick([...collectClaimKeys(guide), ...guide.verdict.claimKeys]);
+  guide.verdict.confidence = guideConfidence(cited);
+  guide.verdict.confidenceBreakdown = guideBreakdown(cited);
+  for (const alt of guide.alternatives) alt.confidence = guideConfidence(pick(alt.claimKeys));
   return guide;
 }
 

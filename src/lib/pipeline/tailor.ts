@@ -1,7 +1,8 @@
-// Tailoring (specs §13): fact base + intake -> tailored guide. One Sonnet call; may only cite existing claim keys.
+// Tailoring (specs §13): fact base + intake -> tailored guide. One Sonnet call (<=95 s total); may only cite existing claim keys. No drafted materials (see drafts.ts).
 import { Guide } from "../schema";
 import type { TGuide } from "../schema";
 import { RunContext } from "./context";
+import { TAILOR_MS } from "./budget";
 import { cleanArtifacts, finalizeGuide, GuideDraft } from "./drafts";
 import { defaultDeps } from "./deps";
 import { TAILOR_SYSTEM, tailorUser } from "./prompts";
@@ -30,15 +31,15 @@ export async function tailorGuide(
   const clean = normalizeIntake(intake);
   const claims = app.fact_base.claims;
   const valid = new Set(claims.map((c) => c.key));
-  const ctx = new RunContext(`tailor:${appSlug}`, d);
-  const slim = claims.map(({ key, section, statement, claimType, confidence, conflict }) => ({ key, section, statement, claimType, confidence, conflict }));
+  const ctx = new RunContext(`tailor:${appSlug}`, d, { maxMs: TAILOR_MS, hardMs: TAILOR_MS });
+  const slim = claims.map(({ key, statement, confidence }) => ({ key, statement, confidence })); // no evidence/quotes: keeps input small
 
   let note: string | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
     let draft;
     try {
       draft = await ctx.llm({
-        model: "synth", system: TAILOR_SYSTEM, schema: GuideDraft, maxTokens: 12_000,
+        model: "synth", system: TAILOR_SYSTEM, schema: GuideDraft, maxTokens: 6_000,
         user: tailorUser({ name: app.name }, slim, app.default_guide, clean, note),
       });
     } catch (e) {
@@ -53,7 +54,7 @@ export async function tailorGuide(
       continue;
     }
     const guide = finalizeGuide(cleanArtifacts(draft), appSlug, clean);
-    applyGuideConfidences(guide, claims); // verdict.confidence = lowest cited claim
+    applyGuideConfidences(guide, claims); // guideConfidence over cited claims (code-computed)
     return { guide: Guide.parse(guide), costUsd: ctx.budget.spent };
   }
   throw new TailorError("Tailoring failed", "invalid_output");

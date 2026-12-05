@@ -13,6 +13,8 @@ export async function defaultDeps(): Promise<Deps> {
     replaceClaims: (appId, claims) => db.replaceClaims(appId, claims),
     addJobEvent: async (jobId, step, message, data) => { await db.addJobEvent(jobId, step, message, data); },
     updateJob: (jobId, patch) => db.updateJob(jobId, patch as Parameters<typeof db.updateJob>[1]),
+    getGuide: async (id) => { const r = await db.getGuide(id); return r ? { id: r.guide.id, app_id: r.guide.app_id, guide: r.guide.guide } : null; },
+    updateGuide: (id, guide) => db.updateGuide(id, guide),
   };
   return {
     callJSON: llm.callJSON as Deps["callJSON"],

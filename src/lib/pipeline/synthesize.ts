@@ -152,16 +152,16 @@ export function fallback(app: AppInfo, claims: Merged[], notFound: string[], why
   const guide = finalizeGuide(
     {
       verdict: {
-        difficulty: "unknown", headline: "Unknown - not enough verified information found",
+        difficulty: "unknown", headline: "Unknown: not enough verified information",
         buildEffort: "Unknown", approvalWait: "Unknown", costSummary: "Unknown",
-        recommendation: `We could not find enough evidence about ${app.name}'s developer onboarding. Check the provider's developer documentation directly before committing to a plan.`,
+        recommendation: `Not enough evidence on ${app.name}. Read its developer docs before committing.`,
         claimKeys: [],
       },
       whatChangesThis: [], steps: [],
       scopes: { recommended: [], avoid: [], claimKeys: [] },
       requirements: [], blockers: [], alternatives: [],
       agentHelp: { agentCanDo: [], youMustDo: ["Find and read the provider's official developer documentation", "Register the app in the provider's developer console"] },
-      artifacts: [], unknowns: nf,
+      unknowns: nf,
     },
     app.slug, null,
   );

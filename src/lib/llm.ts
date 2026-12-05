@@ -65,6 +65,8 @@ interface CallOpts<T> {
   user: string;
   schema: z.ZodType<T>;
   maxTokens: number;
+  /** Total wall-clock cap for the call, including its one internal retry. */
+  timeoutMs?: number;
   jobId?: string;
 }
 
@@ -82,12 +84,16 @@ export async function callJSON<T>(opts: CallOpts<T>): Promise<{ data: T; costUsd
       attempt === 0
         ? opts.user
         : `${opts.user}\n\nYour previous reply was invalid: ${lastError}\nReturn corrected JSON only.`;
-    const res = await getClient().messages.create({
-      model,
-      max_tokens: opts.maxTokens,
-      system,
-      messages: [{ role: "user", content: user }],
-    });
+    let reqOpts: { timeout: number; maxRetries: number } | undefined;
+    if (opts.timeoutMs) {
+      const left = opts.timeoutMs - (Date.now() - started);
+      if (left < 2_000) throw new Error(`LLM call timed out after ${Math.round(opts.timeoutMs / 1000)}s`);
+      reqOpts = { timeout: left, maxRetries: 0 };
+    }
+    const res = await getClient().messages.create(
+      { model, max_tokens: opts.maxTokens, system, messages: [{ role: "user", content: user }] },
+      reqOpts,
+    );
     const cost = estimateCostUsd(model, res.usage?.input_tokens ?? 0, res.usage?.output_tokens ?? 0);
     costUsd += cost;
     if (opts.jobId) recordJobCost(opts.jobId, cost);

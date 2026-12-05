@@ -1,4 +1,18 @@
 // Confidence rubric (specs §10.2). Pure functions; the LLM never sets confidence.
+//
+// Per claim (scoreClaim):
+//   High    = official source + verified exact quote + fresh (<=24 months, or undated official docs) + no conflict.
+//             Also: official-but-paraphrased/stale claim corroborated by >=2 independent community sources.
+//   Medium  = official but paraphrased or stale; an estimate (capped here unless an official source states it);
+//             or no official source but >=2 independent fresh community sources with verified quotes.
+//   Low     = a single community source, an "other"-tier source, or inference with no quote.
+//   Unknown = nothing found.
+//   A conflict drops the level by one.
+//
+// Per guide (guideConfidence), over the claims the guide cites (NOT "lowest of claims"):
+//   High   = >=80% of cited claims High and none Low/Unknown.
+//   Low    = >=25% of cited claims Low/Unknown.
+//   Medium = everything else.   No cited claims -> Unknown.
 import type { TClaim } from "./schema";
 
 export type ConfidenceLevel = "high" | "medium" | "low" | "unknown";
@@ -167,4 +181,49 @@ export function scoreClaim(
   }
 
   return { confidence: level, reasons, conflict };
+}
+
+// ---------- guide-level confidence ----------
+export interface ConfidenceBreakdown {
+  high: number;
+  medium: number;
+  low: number;
+  unknown: number;
+  /** <=12 words, e.g. "53 of 64 High; 2 estimates capped Medium". */
+  reason: string;
+}
+type Scored = Pick<TClaim, "confidence"> & Partial<Pick<TClaim, "claimType" | "conflict">>;
+
+export function guideConfidence(claims: Pick<TClaim, "confidence">[]): ConfidenceLevel {
+  const n = claims.length;
+  if (n === 0) return "unknown";
+  const c = (l: ConfidenceLevel) => claims.filter((x) => x.confidence === l).length;
+  const high = c("high");
+  const weak = c("low") + c("unknown");
+  if (high / n >= 0.8 && weak === 0) return "high";
+  if (weak / n >= 0.25) return "low";
+  return "medium";
+}
+
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+/** Counts + a short human reason for the guide-level level. Computed in code, never by the LLM. */
+export function guideBreakdown(claims: Scored[]): ConfidenceBreakdown {
+  const n = claims.length;
+  const c = (l: ConfidenceLevel) => claims.filter((x) => x.confidence === l).length;
+  const high = c("high"), medium = c("medium"), low = c("low"), unknown = c("unknown");
+  const cappedEstimates = claims.filter((x) => x.confidence === "medium" && x.claimType === "estimate").length;
+  const conflicts = claims.filter((x) => x.conflict).length;
+  const parts: string[] = [];
+  if (n === 0) parts.push("No cited claims");
+  else {
+    parts.push(`${high} of ${n} High`);
+    if (cappedEstimates) parts.push(`${plural(cappedEstimates, "estimate")} capped Medium`);
+    if (medium - cappedEstimates > 0) parts.push(`${medium - cappedEstimates} Medium`);
+    if (low) parts.push(`${low} Low`);
+    if (unknown) parts.push(`${unknown} Unknown`);
+    if (conflicts) parts.push(plural(conflicts, "conflict"));
+  }
+  const reason = parts.join("; ").split(/\s+/).slice(0, 12).join(" ");
+  return { high, medium, low, unknown, reason };
 }
