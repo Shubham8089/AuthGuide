@@ -5,7 +5,6 @@ import type { RunContext } from "./context";
 import { cleanArtifacts, finalizeGuide, GuideDraft } from "./drafts";
 import { synthUser, SYNTH_SYSTEM } from "./prompts";
 import type { TClaim, TFactBase, TGuide } from "../schema";
-import { Claim } from "../schema";
 import { IntakeQuestion } from "./types";
 import type { AppInfo, ExtractedClaim, FetchedSource, TIntakeQuestion } from "./types";
 import { invalidClaimKeys, pruneClaimKeys } from "./util";
@@ -103,7 +102,7 @@ export interface SynthResult {
   partial: boolean;
 }
 
-export async function synthesize(ctx: RunContext, app: AppInfo, extracted: ExtractedClaim[], sources: FetchedSource[]): Promise<SynthResult> {
+export async function synthesize(ctx: RunContext, app: AppInfo, extracted: ExtractedClaim[], _sources: FetchedSource[] = []): Promise<SynthResult> {
   const merged = mergeCandidates(extracted);
   if (merged.length === 0) return fallback(app, [], ctx.notFound, "No facts could be extracted from any source.");
 
@@ -166,6 +165,5 @@ export function fallback(app: AppInfo, claims: Merged[], notFound: string[], why
     },
     app.slug, null,
   );
-  Claim.array(); // (schema import kept for type parity)
   return { claims, guide, followups: [], factBaseParts: { authMethods: [], notFound: nf }, partial: true };
 }

@@ -66,7 +66,7 @@ export interface LlmCall {
   model: "extract" | "synth";
   system: string;
   user: string;
-  schema: z.ZodType<any>;
+  schema: z.ZodType<unknown>;
   maxTokens: number;
   jobId?: string;
 }
@@ -96,9 +96,10 @@ export interface AppRecord {
   last_researched_at?: string | null;
 }
 
+/** Matches db.SourceInput (camelCase). */
 export interface SourceRow {
   url: string; title: string | null; tier: SourceTier; site: string;
-  published_at: string | null; content_md: string; content_hash: string; http_status: number;
+  publishedAt: string | null; contentMd: string; httpStatus: number;
 }
 
 export interface Store {

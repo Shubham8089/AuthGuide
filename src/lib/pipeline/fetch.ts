@@ -1,7 +1,7 @@
 // Step 3: fetch pages (concurrency 4) via lib/fetcher (SSRF-safe), classify tier, persist to `sources`.
 import type { RunContext } from "./context";
 import type { AppInfo, FetchedSource, SourceRow } from "./types";
-import { classifyTier, hostOf, pool, sha256, shortUrl } from "./util";
+import { classifyTier, hostOf, pool, shortUrl } from "./util";
 
 export const MAX_CONTENT = 200 * 1024;
 const hasExtension = (url: string) => /\.[a-z0-9]{1,5}$/i.test(new URL(url).pathname);
@@ -45,8 +45,8 @@ export async function fetchPages(ctx: RunContext, app: AppInfo, urls: string[], 
 export async function persistSources(ctx: RunContext, app: AppInfo, sources: FetchedSource[]) {
   if (!sources.length) return;
   const rows: SourceRow[] = sources.map((s) => ({
-    url: s.url, title: s.title, tier: s.tier, site: s.site, published_at: s.publishedAt,
-    content_md: s.contentMd, content_hash: sha256(s.contentMd), http_status: s.status,
+    url: s.url, title: s.title, tier: s.tier, site: s.site, publishedAt: s.publishedAt,
+    contentMd: s.contentMd, httpStatus: s.status,
   }));
   await ctx.deps.store.insertSources(app.id, rows);
 }

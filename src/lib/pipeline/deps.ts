@@ -5,14 +5,14 @@ export async function defaultDeps(): Promise<Deps> {
   const [llm, search, fetcher, quotes, confidence, dbMod] = await Promise.all([
     import("../llm"), import("../search"), import("../fetcher"), import("../quotes"), import("../confidence"), import("../db"),
   ]);
-  const db = dbMod as unknown as Record<string, (...a: any[]) => Promise<any>>;
+  const db = dbMod;
   const store: Store = {
-    getAppBySlug: (slug) => db.getAppBySlug(slug) as Promise<AppRecord | null>,
-    upsertApp: (patch) => db.upsertApp(patch),
-    insertSources: (appId, rows) => db.insertSources(appId, rows),
+    getAppBySlug: (slug) => db.getAppBySlug(slug) as unknown as Promise<AppRecord | null>,
+    upsertApp: (patch) => db.upsertApp(patch as unknown as Parameters<typeof db.upsertApp>[0]),
+    insertSources: async (appId, rows) => { await db.insertSources(appId, rows); },
     replaceClaims: (appId, claims) => db.replaceClaims(appId, claims),
-    addJobEvent: (jobId, step, message, data) => db.addJobEvent(jobId, step, message, data),
-    updateJob: (jobId, patch) => db.updateJob(jobId, patch),
+    addJobEvent: async (jobId, step, message, data) => { await db.addJobEvent(jobId, step, message, data); },
+    updateJob: (jobId, patch) => db.updateJob(jobId, patch as Parameters<typeof db.updateJob>[1]),
   };
   return {
     callJSON: llm.callJSON as Deps["callJSON"],
