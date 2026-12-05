@@ -1,7 +1,8 @@
 import { Ban, Bot, User } from "lucide-react";
 import type { TGuide, TFactBase } from "@/lib/schema";
 import { Drafts, type DraftType } from "./Drafts";
-import { StepsFlow } from "./Flow";
+import Link from "next/link";
+import { StepsFlow, OWNER_STYLE } from "./Flow";
 import { ClaimDetail, ClaimRefs, type ClaimMap } from "./ClaimRefs";
 import { Markdown } from "./Markdown";
 import { Card, ConfidencePill, Section, SourceChip } from "./ui";
@@ -12,7 +13,7 @@ import { CollapsibleSection } from "./Collapsible";
 import { TestedChip } from "./TestedChip";
 import { Badge } from "@/components/ui/badge";
 
-const OWNER: Record<string, string> = { developer: "You", agent: "Agent", provider: "Provider", both: "You + agent" };
+const OWNER: Record<string, string> = Object.fromEntries(Object.entries(OWNER_STYLE).map(([k, v]) => [k, v.label]));
 
 export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; factBase: TFactBase | null; slug?: string; guideId?: string }) {
   const claims: ClaimMap = Object.fromEntries((factBase?.claims ?? []).map((c) => [c.key, c]));
@@ -44,7 +45,7 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
       )}
 
       <Section title="Steps">
-        <StepsFlow steps={guide.steps} />
+        <StepsFlow guide={guide} />
         <ol className="space-y-2.5">
           {[...guide.steps].sort((a, b) => a.order - b.order).map((s) => (
             <li key={s.order} id={`step-${s.order}`}>
@@ -95,7 +96,7 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
         <CollapsibleSection title="Blockers" count={guide.blockers.length}>
           <div className="space-y-3">
             {guide.blockers.map((b, i) => (
-              <Card key={i}>
+              <Card key={i} className="scroll-mt-4"><span id={`blocker-${i}`} />
                 <h3 className="font-medium">{b.blocker}</h3>
                 <p className="mt-1 text-sm">{b.howToHandle}</p>
                 <div className="mt-2"><ClaimRefs keys={b.claimKeys} claims={claims} /></div>
@@ -109,7 +110,8 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
         <Section title="Alternatives">
           <div className="grid gap-3 sm:grid-cols-2">
             {guide.alternatives.map((a, i) => (
-              <Card key={i}>
+              <Card key={i} className="scroll-mt-4">
+                <span id={`alt-${i}`} className="scroll-mt-4" />
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="font-medium">{a.title}</h3>
                   <ConfidencePill level={a.confidence} />
@@ -178,6 +180,10 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
           </div>
         </CollapsibleSection>
       )}
+      <p className="mt-10 border-t border-border pt-4 text-sm text-muted-foreground">
+        <Link href="/method" className="font-medium text-foreground underline underline-offset-2">How this guide was made</Link>
+        {" "}· sources, quote checks and how confidence is scored.
+      </p>
     </div>
   );
 }

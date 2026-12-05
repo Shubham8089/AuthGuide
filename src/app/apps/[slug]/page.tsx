@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
 import { GuideView } from "@/components/GuideView";
@@ -22,9 +23,9 @@ export default async function AppPage({ params }: P) {
   return (
     <div>
       <header className="mb-8">
-        <h1 className="text-2xl font-semibold tracking-tight">{app.name}</h1>
+        <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-semibold tracking-tight">{app.name}{app.category && <Badge variant="outline" className="font-normal text-muted-foreground">{app.category}</Badge>}</h1>
         <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          {app.category && <span>{app.category}</span>}
+          
           {app.website && <a className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-foreground" href={app.website} target="_blank" rel="noopener noreferrer">{app.website.replace(/^https?:\/\//, "")}<ExternalLink className="size-3" aria-hidden /></a>}
           {app.docs_root && <a className="underline underline-offset-2 hover:text-foreground" href={app.docs_root} target="_blank" rel="noopener noreferrer">Docs</a>}
           {app.last_researched_at && <span>{new Date(app.last_researched_at).toLocaleDateString("en", { dateStyle: "medium" })}</span>}
@@ -41,8 +42,11 @@ export default async function AppPage({ params }: P) {
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="min-w-0 lg:order-1"><GuideView guide={defaultGuide} factBase={factBase} slug={app.slug} /></div>
           <aside className="lg:order-2">
-            <details id="tailor" open className="group scroll-mt-4 rounded-lg border border-border bg-muted/40 p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
-              <summary className="flex items-center justify-between font-semibold">Tailor guide<ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden /></summary>
+            <details id="tailor" className="group scroll-mt-4 rounded-lg border border-border bg-muted/40 p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+              <summary className="cursor-pointer list-none">
+                <span className="flex items-center justify-between font-semibold">Tailor guide<ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden /></span>
+                <span className="mt-1 block text-sm font-normal text-muted-foreground group-open:hidden">Answer quick questions to tailor this guide to your app.</span>
+              </summary>
               <div className="mt-3"><IntakeForm slug={app.slug} appName={app.name} followups={followupQuestions} /></div>
             </details>
           </aside>
