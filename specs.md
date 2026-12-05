@@ -1100,6 +1100,7 @@ Read this first after a context reset. It overrides older sections where they co
 - Drafts on demand (rendered markdown, footnoted sources). Light UI, SVG process flowchart, mobile accordions, floating Tailor button.
 - Generated `VERIFICATION.md` via `pnpm verify-report` (8 manual checks: 5 Jira, 3 Attio, all confirmed; probes listed). `/api/verification` feeds it.
 - Browser QA done (zero console errors; issues fixed in commit 42f8053).
+- Since then (see 27.5): UI refresh, per-guide flowchart, hero, logos, SEO, speed, suite products, progress checklist, 80/40 score.
 
 ### 27.3 Decisions made
 - Product name AuthGuide. Claude Sonnet 5.5 synth/tailor, Haiku 5.5 extract, Brave search.
@@ -1114,12 +1115,22 @@ Read this first after a context reset. It overrides older sections where they co
 - VERIFICATION.md is generated from data, never hand-written.
 
 ### 27.4 Pending
-1. Google Drive re-seed in progress (check Composio alternative, weak-fact handling, Tested chip live). Library now: Attio, Jira, Drive (LinkedIn, Pactbase were deleted; re-seed at the end).
-2. Live browser recheck of QA fixes (chips, drafts, accordions, footer percentage).
-3. DECISION needed: confidence formula. User proposal: score = High + half Medium; High >=80%, Low <=40%, else Medium. Live rule is 90/30. Do not change until user says "go".
-4. UI refresh with shadcn/ui: show before/after screenshots first, then push.
-5. Final seed: confirm list with user (Google Drive, Slack, GitHub, Notion, HubSpot, Salesforce, Jira, Linear, Attio, LinkedIn + Pactbase demo).
-6. README final pass (live link, screenshots). Regenerate VERIFICATION.md after final seed.
-7. Live demo with an unfamiliar app.
-8. User: rotate the Anthropic and Brave keys pasted in chat (also in Vercel).
-9. Optional: per-claim feedback control; 2-3 extra seed apps.
+1. Run the live site once after the final push: Mumbai region (response header `x-vercel-id` shows `bom1`), logos, share images, Teams search.
+2. Regenerate `VERIFICATION.md` after the final seed (`curl -s https://authguide.vercel.app/api/verification | pnpm verify-report -- --stdin --out VERIFICATION.md`).
+3. User: rotate the Anthropic and Brave keys pasted in chat (also in Vercel); delete the logo.dev secret key pasted in chat (only the publishable key is used).
+4. Deferred (needs a DB migration, held): vendor grouping for suites (vendor/product fields), shared-auth note per vendor.
+5. Optional: per-claim feedback, per-step feedback, re-verification and change alerts.
+
+### 27.5 Release changes (after 27.2)
+- **Confidence:** guide score = High + half of Medium. High >=80%, Low <=40%, else Medium. Tests updated.
+- **UI:** shadcn/ui, Geist, Lucide, light Attio/Notion style. Hero "Efficient way to build OAuth" with a wireframe illustration. App cards equal size, category badge, no AI/Seeded tags. All collapsibles closed by default, Tailor guide collapsed with a one-line hint. Footer minimal; 404, error and loading pages.
+- **Per-guide flowchart:** drawn at view time from stored steps, owners, waits, blockers and alternatives, so no re-seed. Blockers attach to a step only when they share a claim key; the rest sit in "Other blockers". Review fork only when the data supports it. Shared steps read "You".
+- **Feedback:** per guide only. Step-level API still exists.
+- **Search:** domain guess for bare names (`pactbase` finds `pactbase.in`); suite vendors keep the product path (Microsoft Teams, Zoho CRM) with a product hint steering discovery. Vendor grouping deferred.
+- **Progress:** plain 7-step checklist while a guide is generated, no log lines.
+- **Logos:** logo.dev PNG via `NEXT_PUBLIC_LOGO_DEV_TOKEN` (publishable, set in Vercel), per-slug domain overrides in `src/lib/site.ts`, letter-tile fallback.
+- **SEO:** metadata and canonical URLs, per-app and site share images (1200x630), favicon, sitemap, robots, manifest. Missing apps and guides return a real 404.
+- **Speed:** functions in `bom1` (`vercel.json`), ISR with `revalidate = 60`, React `cache` on reads, revalidation after generation, claim evidence mounted lazily. Guide HTML about 1.7 MB down to about 300 KB.
+- **Mobile:** equal-width quick-facts grid, compact Tailor pill, no horizontal overflow at 390 and 360, 44px tap targets.
+- **Library:** 10 guides: Attio, Jira, Calendly, Google Drive, LinkedIn, Microsoft Teams, Pactbase, Slack, Tray, Visual Studio.
+- **README:** rewritten as a founder release note (problem, who, how to use, trust, decisions, limitations).
