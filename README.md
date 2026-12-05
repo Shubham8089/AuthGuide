@@ -8,7 +8,7 @@ you how hard it is, how long it takes, what is required, what can block you, whi
 alternatives exist, and what an agent can do for you versus what you must do yourself. Every claim
 shows where it came from and how much to trust it.
 
-> Live app: _<added after deploy>_ · Build spec: [`specs.md`](./specs.md) · Verification report: [`VERIFICATION.md`](./VERIFICATION.md)
+> Live app: https://authguide.vercel.app · Build spec: [`specs.md`](./specs.md) · Verification report: [`VERIFICATION.md`](./VERIFICATION.md)
 
 ---
 
