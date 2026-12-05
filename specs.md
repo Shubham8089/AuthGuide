@@ -1075,3 +1075,51 @@ Time budget total ≈ 6–8 hours including waits.
 | 5 | Google CASA cost ranges & tier naming | Must come from sources; otherwise Low/Unknown. |
 | 6 | Brave free-tier rate limits (QPS) | Add 1 s spacing between queries; retry on 429. |
 | 7 | Exposed API keys from planning chat | Rotate before public launch (user action). |
+
+---
+
+## 27. Status, decisions, pending (updated 2026-12-05)
+
+Read this first after a context reset. It overrides older sections where they conflict.
+
+### 27.1 Infra and access
+- Live: https://authguide.vercel.app · Repo: github.com/Shubham8089/AuthGuide (main, auto-deploys).
+- Supabase project `AuthGuide` (id `bwrmekldkgypwfcyawer`, ap-south-1). Migrations 0001, 0002 (feedback) applied.
+- Vercel project `authguide` (team `team_krfkFRU8ly467jOZCkLvwObz`), framework Next.js, Node 22. All secrets live in Vercel env only.
+- Sandbox allowed hosts added: authguide.vercel.app, docs.attio.com, developer.atlassian.com, docs.composio.dev. Node `fetch` bypasses the proxy; use curl in the sandbox.
+- Commits use `noreply@anthropic.com` / `Claude` (hook rule). Earlier pushed commits carry the user's email.
+
+### 27.2 Done
+- Core: 7-step pipeline, cached research per provider, tailoring, rate limits, SSRF guard, quote verification in code.
+- Website-first resolution: candidate chips (ranked) or typed website; API-key-only apps get an API-key recommendation (Pactbase proven).
+- Guide: verdict, quick facts (self-serve sign-up, free tier, sandbox, OAuth, API key, review required), steps flowchart, alternatives, agent-vs-you, unknowns.
+- Paid requirements card: only verified, official, developer-facing fees. Cost stat removed.
+- Tested probes: <=3 safe GETs on official domains after extract (OAuth metadata, authorize endpoint); strict JSON/classifier checks.
+- "Did this work?" feedback (Yes/Somewhat/No); never changes confidence alone; badges Confirmed by devs (>=3 Yes, >=75%) / Reported broken (>=3 No, >=50%).
+- Composio managed-auth tie-in (alternative `Managed OAuth (Composio)`, neutral trade-offs).
+- Drafts on demand (rendered markdown, footnoted sources). Light UI, SVG process flowchart, mobile accordions, floating Tailor button.
+- Generated `VERIFICATION.md` via `pnpm verify-report` (8 manual checks: 5 Jira, 3 Attio, all confirmed; probes listed). `/api/verification` feeds it.
+- Browser QA done (zero console errors; issues fixed in commit 42f8053).
+
+### 27.3 Decisions made
+- Product name AuthGuide. Claude Sonnet 5.5 synth/tailor, Haiku 5.5 extract, Brave search.
+- Rate limit 15 generations/IP/day (150 global, $0.60/run). Vercel limits: research 270s, tailor 95s, drafts 60s.
+- Guide confidence (LIVE): High if >=90% of cited claims High; Low if >=30% Low/Unknown; else Medium. Claim rules in `src/lib/confidence.ts`.
+- Cost shown only when verified; sandbox/sign-up Yes only with a strong cited quote, weak hits = Unknown "Mentioned only; unclear".
+- Probe kept for the demo (user did not drop it). It proves the flow exists, not that setup is approved.
+- Migrations: apply last, together, tracked in `supabase/PENDING.md` (currently none).
+- Re-seed only Google Drive when testing; final seed of ~10 dev apps at the end.
+- Batch ~10 tasks per push; show before changing rules; show before/after before the UI refresh.
+- UI direction: shadcn/ui base (light, Attio/Notion/Clay feel), Geist/Inter, Lucide; Kokonut UI only for select pieces.
+- VERIFICATION.md is generated from data, never hand-written.
+
+### 27.4 Pending
+1. Google Drive re-seed in progress (check Composio alternative, weak-fact handling, Tested chip live). Library now: Attio, Jira, Drive (LinkedIn, Pactbase were deleted; re-seed at the end).
+2. Live browser recheck of QA fixes (chips, drafts, accordions, footer percentage).
+3. DECISION needed: confidence formula. User proposal: score = High + half Medium; High >=80%, Low <=40%, else Medium. Live rule is 90/30. Do not change until user says "go".
+4. UI refresh with shadcn/ui: show before/after screenshots first, then push.
+5. Final seed: confirm list with user (Google Drive, Slack, GitHub, Notion, HubSpot, Salesforce, Jira, Linear, Attio, LinkedIn + Pactbase demo).
+6. README final pass (live link, screenshots). Regenerate VERIFICATION.md after final seed.
+7. Live demo with an unfamiliar app.
+8. User: rotate the Anthropic and Brave keys pasted in chat (also in Vercel).
+9. Optional: per-claim feedback control; 2-3 extra seed apps.
