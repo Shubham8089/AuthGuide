@@ -10,6 +10,7 @@ import { runCommunity } from "./community";
 import { synthesize } from "./synthesize";
 import { persistResult, verifyAndScore } from "./verify";
 import type { Deps, FetchedSource } from "./types";
+import { addAuthPage, authHintOf, AUTH_HINT_LABEL, newAuthSignals } from "./website";
 
 export { tailorGuide, TailorError } from "./tailor";
 export { generateDraft, DraftError } from "./drafts";
@@ -17,7 +18,7 @@ export { normalizeIntake, intakeHash } from "./util";
 export { CORE_QUESTIONS } from "./questions";
 export { MAX_MS, MAX_USD } from "./budget";
 
-export interface RunOptions { deps?: Deps; /** bypass the 30-day cache (used by seeding / re-research) */ force?: boolean }
+export interface RunOptions { deps?: Deps; /** bypass the 30-day cache (used by seeding / re-research) */ force?: boolean; /** user-supplied official website (https://domain); skips LLM guessing */ website?: string | null }
 
 const isBudgetError = (e: unknown) => e instanceof BudgetExceeded || (e instanceof Error && e.name === "BudgetExceededError");
 
@@ -39,7 +40,7 @@ export async function runPipeline(jobId: string, query: string, opts: RunOptions
     await deps.store.updateJob(jobId, { status: "running", started_at: startedAt });
 
     // 1. Resolve
-    const r = await resolveApp(ctx, query, opts.force);
+    const r = await resolveApp(ctx, query, opts.force, opts.website);
     if (r.cached) {
       appId = r.app.id;
       await ctx.emit("resolve", `${r.app.name} was researched recently - using the saved guide`, { slug: r.app.slug, cached: true });
@@ -60,6 +61,12 @@ export async function runPipeline(jobId: string, query: string, opts: RunOptions
     official.push(...fetched.sources);
     fetched.failed.forEach((u) => ctx.notFound.push(`Could not fetch ${u}`));
     await persistSources(ctx, app, official);
+    if (app.userWebsite) {
+      const sig = (app.authSignals ??= newAuthSignals());
+      for (const s of official) addAuthPage(sig, s.url, s.contentMd);
+      app.authHint = authHintOf(sig);
+      await ctx.emit("discover", `Auth methods found: ${AUTH_HINT_LABEL[app.authHint]}`, { authHint: app.authHint });
+    }
 
     // 4. Extract
     const ex = await extractFromSources(ctx, app, official);

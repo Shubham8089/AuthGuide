@@ -2,6 +2,7 @@
 import { ClaimSection } from "../schema";
 import type { TClaim, TGuide } from "../schema";
 import type { AppInfo, TIntakeAnswers } from "./types";
+import { AUTH_HINT_LABEL } from "./website";
 
 export const SECTIONS = ClaimSection.options;
 
@@ -59,7 +60,7 @@ For each fact output {"key","section","statement","claimType","quote","stance"}:
 - claimType: "hard_fact" for rules, names, limits, requirements; "estimate" for approval time, cost, effort numbers.
 - quote: an EXACT contiguous span (max 400 chars) copied verbatim from the page that supports the statement: same wording, punctuation and casing, no paraphrase, no ellipsis. If no single span supports it, set quote to null (do not fabricate).
 - stance: "supports" normally; "contradicts" only if the page says the opposite of a commonly believed/likely statement and your statement states that correction.
-Only output facts actually stated in the page. Max 15 facts, most useful for an OAuth-approval guide first. Output JSON: {"claims":[...]}. If the page is irrelevant, output {"claims":[]}.`;
+Capture how authentication works (API key, token header, OAuth) in auth_methods.* keys; if the page states OAuth is not offered, record it as auth_methods.oauth2 with that quote. Only output facts actually stated in the page. Max 15 facts, most useful for an OAuth-approval guide first. Output JSON: {"claims":[...]}. If the page is irrelevant, output {"claims":[]}.`;
 
 export function extractUser(app: AppInfo, url: string, tier: string, text: string): string {
   const note = tier === "official"
@@ -149,6 +150,7 @@ You receive MERGED CLAIMS (already extracted from fetched sources; each has a st
 2. Flag contradictions: "conflicts":[{"key":key,"contradictingUrl":url}] when a source's evidence for a key actually says the opposite of the claim.
 3. "authMethods": subset of ["oauth2","api_key","personal_token","service_account","basic","other"] that the claims support.
 4. "notFound": questions you looked for and the claims do not answer. Coverage checklist, fill or list here: auth methods; where to register; scope list/tiers; is review required (private vs public); approval wait; cost; install/user caps; token lifetime/refresh; rate limits; requirements (privacy policy, domain, video, logos, security assessment); alternatives (API key, private/unpublished mode, managed OAuth, narrower scopes, sandbox); known rejection reasons.
+4b. AUTH-METHOD NOTE. The user message may state "Detected auth methods". If it says "API key only": the guide's primary path MUST be API key (put it first in steps; alternatives MUST include one with kind "api_key"), state in plain sentences that OAuth app approval is not needed because no OAuth app is offered, and back each such statement with auth-related claimKeys. If no claim says OAuth is absent, phrase it as "We found no OAuth docs" and add it to "unknowns". Keep authMethods to what claims support (usually ["api_key"]). If it says "API key and OAuth", compare both paths. Treat the detection as a hint; claims win on any conflict.
 5. "guide": the default guide (no developer intake) in the shape below. Every provider fact in it must be backed by claimKeys that EXIST in the claims list (use the keys exactly after your merges). Text not backed by a claim must be phrased as advice ("we recommend ...") not as a provider fact. Where unknown say so and add it to "unknowns". Never use words like "guaranteed". Estimates (approval wait, cost) must be worded as stated targets ("Attio states ...") when they come from a source.
 6. "followupQuestions": at most 3 per-app intake questions derived from discovered REVIEW TRIGGERS (e.g. REST only vs SDK; full vs file-scoped access; cloud vs self-hosted; marketplace listing). Each: {"id":snake_case,"question":string(<=12 words),"type":"single|multi","options":[{"value":string,"label":string(<=4 words),"description":string?(<=10 words)}],"why":string(<=10 words)}. Do not repeat core questions (capabilities, data_handling, audience, account_type, acts_as, scale, timeline, existing).
 ${STYLE_RULES}
@@ -167,7 +169,7 @@ export function synthUser(app: AppInfo, claims: ClaimForPrompt[], notFoundSoFar:
     evidence: c.evidence.map((e) => ({ ...e, quote: e.quote ? e.quote.slice(0, 220) : null })),
   }));
   return `Product: ${app.name} (${app.category ?? "unknown category"}), site ${app.website ?? "unknown"}, docs ${app.docsRoot ?? "unknown"}.
-Known gaps from earlier steps: ${JSON.stringify(notFoundSoFar)}
+${app.authHint && app.authHint !== "unknown" ? `Detected auth methods: ${AUTH_HINT_LABEL[app.authHint]}.\n` : ""}Known gaps from earlier steps: ${JSON.stringify(notFoundSoFar)}
 
 ${wrapDocument("claims.json", JSON.stringify(slim), 70_000)}`;
 }

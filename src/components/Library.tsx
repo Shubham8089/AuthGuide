@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AppCard, type AppCardData } from "./AppCard";
+import { NotInLibrary } from "./NotInLibrary";
 
 export function Library({ apps }: { apps: AppCardData[] }) {
   const router = useRouter();
@@ -11,10 +12,10 @@ export function Library({ apps }: { apps: AppCardData[] }) {
   const n = q.trim().toLowerCase();
   const matches = apps.filter((a) => !n || a.name.toLowerCase().includes(n) || a.slug.includes(n) || (a.category ?? "").toLowerCase().includes(n));
 
-  async function generate() {
+  async function generate(website?: string) {
     setBusy(true); setError(null);
     try {
-      const res = await fetch("/api/generate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: q.trim() }) });
+      const res = await fetch("/api/generate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(website ? { query: q.trim(), website } : { query: q.trim() }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error?.message ?? "Request failed");
       router.push(data.slug ? `/apps/${data.slug}` : `/jobs/${data.jobId}`);
@@ -30,7 +31,6 @@ export function Library({ apps }: { apps: AppCardData[] }) {
         onSubmit={(e) => {
           e.preventDefault();
           if (matches.length === 1) router.push(`/apps/${matches[0].slug}`);
-          else if (!matches.length && q.trim().length >= 2) generate();
         }}
       >
         <label htmlFor="q" className="sr-only">App name or website</label>
@@ -42,15 +42,7 @@ export function Library({ apps }: { apps: AppCardData[] }) {
       </form>
       {error && <p role="alert" className="mt-2 text-sm" style={{ color: "var(--low-fg)" }}>{error}</p>}
 
-      {n && matches.length === 0 && (
-        <div className="mt-4 rounded-lg border border-dashed border-border p-4 text-sm">
-          <p className="mb-3">No match. Research it live (~3 min).</p>
-          <button type="button" disabled={busy || q.trim().length < 2} onClick={generate}
-            className="rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50">
-            {busy ? "Starting…" : `Research “${q.trim()}”`}
-          </button>
-        </div>
-      )}
+      {n.length >= 2 && matches.length === 0 && <NotInLibrary query={q.trim()} busy={busy} onGenerate={generate} />}
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {matches.map((a) => <AppCard key={a.slug} app={a} />)}

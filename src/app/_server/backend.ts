@@ -4,6 +4,8 @@ import type { TIntakeAnswers, TIntakeQuestion } from "@/components/intake-schema
 import * as db from "@/lib/db";
 import { consumeRateLimit } from "@/lib/ratelimit";
 import { runPipeline, tailorGuide } from "@/lib/pipeline";
+import { filterCandidates, type SiteCandidate } from "@/lib/pipeline/website";
+import { braveSearch } from "@/lib/search";
 
 export type AppSummary = {
   slug: string; name: string; category: string | null; summary: string | null;
@@ -46,15 +48,17 @@ export async function getGuideById(id: string): Promise<{ guide: TGuide; app: Ap
 
 export async function startGenerate(
   query: string,
-  opts: { allow: () => Promise<boolean> },
+  opts: { allow: () => Promise<boolean>; /** normalized https://domain, already validated */ website?: string | null },
 ): Promise<{ jobId: string; run: () => Promise<void> } | { slug: string } | { limited: true }> {
   const q = query.trim();
   const slugGuess = q.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const hit = await db.findApp({ slug: slugGuess, name: q });
   if (hit && hit.status === "ready") return { slug: hit.slug };
   if (!(await opts.allow())) return { limited: true };
-  const job = await db.createJob(q);
-  return { jobId: job.id, run: () => runPipeline(job.id, q) };
+  const website = opts.website ?? null;
+  // No schema change: the website rides along in jobs.query as "name | website".
+  const job = await db.createJob(website ? `${q} | ${website.replace(/^https:\/\//, "")}` : q);
+  return { jobId: job.id, run: () => runPipeline(job.id, q, { website }) };
 }
 
 export async function getJobView(id: string, after = 0): Promise<JobView | null> {
@@ -78,4 +82,10 @@ export async function tailor(slug: string, intake: TIntakeAnswers): Promise<{ gu
 
 export async function checkRate(kind: "generate" | "tailor", ip: string): Promise<boolean> {
   return (await consumeRateLimit(ip, kind)).ok;
+}
+
+/** Up to 4 distinct candidate sites for a product name (used by the "Is it one of these?" chips). */
+export async function findCandidateSites(q: string): Promise<SiteCandidate[]> {
+  const results = await braveSearch(`${q} official website`, 10);
+  return filterCandidates(results, q, 4);
 }

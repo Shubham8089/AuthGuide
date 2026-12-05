@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { ClaimSection, ClaimType } from "../schema";
 import type { TClaim, TFactBase, TGuide } from "../schema";
+import type { AuthHint, AuthSignals } from "./website";
 
 type Confidence = TClaim["confidence"];
 type SourceTier = TClaim["evidence"][number]["sourceTier"];
@@ -44,6 +45,10 @@ export interface AppInfo {
   officialDomains: string[];
   /** Provider-run community host, e.g. "community.atlassian.com". */
   communityDomain: string | null;
+  /** True when the user supplied the website (no LLM guessing; discover from that domain). */
+  userWebsite?: boolean;
+  authSignals?: AuthSignals;
+  authHint?: AuthHint;
 }
 
 export interface FetchedSource {

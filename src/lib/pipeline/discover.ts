@@ -4,14 +4,15 @@ import type { RunContext } from "./context";
 import { RANK_SYSTEM, rankUser } from "./prompts";
 import type { AppInfo } from "./types";
 import { classifyTier, hostOf, normalizeUrl } from "./util";
+import { addAuthPage, newAuthSignals } from "./website";
 
 export const KEYWORDS = /oauth|auth|scope|permission|app[- ]review|review|verification|verify|publish|marketplace|app[- ]store|listing|rate[- ]limit|webhook|api[- ]key|token|security|privacy|install|developer[- ]console|getting[- ]started/i;
 export const CANDIDATE_CAP = 25;
 export const FETCH_TOP = 10;
 
-export interface Candidate { url: string; title: string }
+export interface Candidate { url: string; title: string; boost?: number }
 
-const score = (c: Candidate) => (c.url + " " + c.title).match(new RegExp(KEYWORDS.source, "gi"))?.length ?? 0;
+const score = (c: Candidate) => ((c.url + " " + c.title).match(new RegExp(KEYWORDS.source, "gi"))?.length ?? 0) + (c.boost ?? 0);
 
 /** Parse markdown links and bare URLs from llms.txt / sitemap text. */
 export function parseLinks(text: string, base: string): Candidate[] {
@@ -40,10 +41,73 @@ async function tryFetchList(ctx: RunContext, url: string): Promise<Candidate[]> 
   } catch { return []; }
 }
 
+const WEBSITE_KEYWORDS = new RegExp(`${KEYWORDS.source}|developer|docs|api|reference|integrat`, "i");
+const AUTH_QUERIES = ["oauth", "api key", "authentication", "developer"];
+
+/** Discovery when the user gave us the domain: probe well-known docs locations, then targeted site: searches. */
+async function discoverFromWebsite(ctx: RunContext, app: AppInfo, add: (c: Candidate) => void, isOfficial: (u: string) => boolean): Promise<void> {
+  const root = new URL(app.website!);
+  const domain = root.hostname;
+  const sig = (app.authSignals ??= newAuthSignals());
+  const probe = async (url: string) => {
+    try {
+      const r = await ctx.deps.safeFetch(url);
+      if (r.status >= 400 || !r.contentMd || r.contentMd.length < 40) return null;
+      return { url, final: r.url || url, title: r.title ?? "", md: r.contentMd };
+    } catch { return null; }
+  };
+  const pages = [
+    `https://${domain}`, `https://docs.${domain}`, `https://developers.${domain}`, `https://${domain}/docs`, `https://${domain}/developers`, `https://${domain}/api`,
+  ];
+  const lists = [`https://${domain}/llms.txt`, `https://docs.${domain}/llms.txt`, `https://${domain}/sitemap.xml`, `https://docs.${domain}/sitemap.xml`];
+  const [pageRes, listRes] = await Promise.all([Promise.all(pages.map(probe)), Promise.all(lists.map(probe))]);
+
+  const docsHit = pageRes.slice(1).find(Boolean) ?? null;
+  const docsHostOk = !!pageRes[1];
+  for (let i = 0; i < pageRes.length; i++) {
+    const p = pageRes[i];
+    if (!p) continue;
+    addAuthPage(sig, p.url, p.md);
+    if (isOfficial(p.final)) add({ url: p.url, title: p.title || app.name, boost: i === 0 ? 1 : 4 });
+    for (const c of parseLinks(p.md, p.final)) if (isOfficial(c.url) && WEBSITE_KEYWORDS.test(c.url + " " + c.title)) add(c);
+  }
+  let fromLists = 0;
+  for (const l of listRes) {
+    if (!l) continue;
+    const isLlms = l.url.endsWith("llms.txt");
+    for (const c of parseLinks(l.md, l.final)) {
+      if (isOfficial(c.url) && (isLlms ? WEBSITE_KEYWORDS.test(c.url + " " + c.title) : KEYWORDS.test(c.url))) { add({ ...c, boost: isLlms ? 2 : 0 }); fromLists++; }
+    }
+  }
+  if (docsHit && !app.docsRoot) {
+    app.docsRoot = docsHit.url;
+    await ctx.deps.store.upsertApp({ slug: app.slug, name: app.name, docs_root: app.docsRoot }).catch(() => undefined);
+  }
+  await ctx.emit("discover", docsHit ? `Found docs at ${hostOf(docsHit.url)}${new URL(docsHit.url).pathname.replace(/\/$/, "")}${fromLists ? `, ${fromLists} index links` : ""}` : `No docs site found; using ${domain} pages`);
+
+  const hosts = [domain, ...(docsHostOk ? [`docs.${domain}`] : [])];
+  for (const h of hosts) {
+    for (const kw of AUTH_QUERIES) {
+      const q = `site:${h} ${kw}`;
+      try {
+        for (const r of await ctx.deps.braveSearch(q, 5)) if (isOfficial(r.url)) add({ url: r.url, title: r.title });
+      } catch (e) {
+        await ctx.emit("discover", `Search failed for "${q}" (${e instanceof Error ? e.message : "error"})`);
+      }
+    }
+  }
+}
+
 export async function discoverUrls(ctx: RunContext, app: AppInfo): Promise<string[]> {
   const cands = new Map<string, Candidate>();
   const add = (c: Candidate) => { const k = normalizeUrl(c.url); if (!cands.has(k)) cands.set(k, c); };
   const isOfficial = (u: string) => classifyTier(u, app) === "official";
+
+  if (app.userWebsite && app.website) {
+    await discoverFromWebsite(ctx, app, add, isOfficial);
+    if (cands.size === 0) add({ url: app.website, title: app.name });
+    return rankAndPick(ctx, app, cands);
+  }
 
   // 1. llms.txt
   const origins = [...new Set([app.docsRoot, app.website].filter(Boolean).map((u) => new URL(u!).origin))];
@@ -86,7 +150,10 @@ export async function discoverUrls(ctx: RunContext, app: AppInfo): Promise<strin
   if (cands.size === 0) {
     for (const u of [app.docsRoot, app.website]) if (u) add({ url: u, title: app.name });
   }
+  return rankAndPick(ctx, app, cands);
+}
 
+async function rankAndPick(ctx: RunContext, app: AppInfo, cands: Map<string, Candidate>): Promise<string[]> {
   const all = [...cands.values()].sort((a, b) => score(b) - score(a)).slice(0, CANDIDATE_CAP);
   if (all.length === 0) {
     await ctx.emit("discover", "No candidate documentation pages found");
@@ -98,7 +165,7 @@ export async function discoverUrls(ctx: RunContext, app: AppInfo): Promise<strin
     try {
       const res = await ctx.llm({
         model: "extract", system: RANK_SYSTEM, schema: z.object({ urls: z.array(z.string()) }), maxTokens: 800,
-        user: rankUser(app, all, FETCH_TOP, "OAuth app registration, scopes, review/approval, limits, requirements"),
+        user: rankUser(app, all, FETCH_TOP, app.userWebsite ? "authentication (API keys, OAuth), app registration, scopes, review/approval, limits, requirements" : "OAuth app registration, scopes, review/approval, limits, requirements"),
       });
       const valid = new Set(all.map((c) => c.url));
       picked = [...new Set(res.urls.filter((u) => valid.has(u)))].slice(0, FETCH_TOP);

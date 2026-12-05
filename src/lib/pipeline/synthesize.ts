@@ -94,6 +94,11 @@ export function sanitizeFollowups(qs: TIntakeQuestion[]): TIntakeQuestion[] {
     .slice(0, 3);
 }
 
+/** An API-key-only detection means api_key must be listed even if the model omitted it. */
+function withAuthHint(methods: TFactBase["authMethods"], hint: AppInfo["authHint"]): TFactBase["authMethods"] {
+  return hint === "api_key_only" && !methods.includes("api_key") ? [...methods, "api_key"] : methods;
+}
+
 export interface SynthResult {
   claims: Merged[];
   factBaseParts: Pick<TFactBase, "authMethods" | "notFound">;
@@ -142,7 +147,7 @@ export async function synthesize(ctx: RunContext, app: AppInfo, extracted: Extra
   const notFound = [...new Set([...ctx.notFound, ...out.notFound])];
   return {
     claims, guide, followups: sanitizeFollowups(out.followupQuestions),
-    factBaseParts: { authMethods: out.authMethods, notFound }, partial: false,
+    factBaseParts: { authMethods: withAuthHint(out.authMethods, app.authHint), notFound }, partial: false,
   };
 }
 

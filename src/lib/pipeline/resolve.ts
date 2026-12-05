@@ -46,9 +46,30 @@ export type ResolveResult =
   | { cached: true; app: AppRecord }
   | { cached: false; app: AppInfo; previousStatus: string | null };
 
-export async function resolveApp(ctx: RunContext, query: string, force = false): Promise<ResolveResult> {
+/** User supplied the website: skip the search + LLM guess and build the app straight from the domain. */
+async function resolveFromWebsite(ctx: RunContext, query: string, website: string, parsed: ParsedQuery, force: boolean): Promise<ResolveResult> {
+  const { store, now } = ctx.deps;
+  const host = hostOf(website) ?? website;
+  const name = parsed.kind === "url" ? parsed.name : query.trim();
+  const slug = slugify(parsed.kind === "url" ? parsed.slugs[0] ?? name : name) || "app";
+  if (!force) {
+    const hit = await store.getAppBySlug(slug);
+    if (isFresh(hit, now())) return { cached: true, app: hit };
+  }
+  const existing = await store.getAppBySlug(slug);
+  const info: Omit<AppInfo, "id"> = {
+    slug, name, website, docsRoot: null, category: null, summary: `${name} (${host})`,
+    officialDomains: [registrableDomain(host)], communityDomain: null, userWebsite: true,
+  };
+  const row = await store.upsertApp({ slug, name, website, docs_root: null, summary: info.summary, status: "researching" });
+  await ctx.emit("resolve", `Using ${host} as the official site for ${name}`, { slug, website });
+  return { cached: false, app: { id: row.id, ...info }, previousStatus: existing?.status ?? null };
+}
+
+export async function resolveApp(ctx: RunContext, query: string, force = false, userSite?: string | null): Promise<ResolveResult> {
   const { store, braveSearch, now } = ctx.deps;
   const parsed = parseQuery(query);
+  if (userSite) return resolveFromWebsite(ctx, query, userSite, parsed, force);
 
   if (!force) {
     for (const slug of parsed.slugs) {
