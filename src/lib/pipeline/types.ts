@@ -64,6 +64,8 @@ export interface FetchedSource {
 export interface ExtractedClaim {
   claim: TCandidateClaim;
   source: FetchedSource;
+  /** First-party observation by an AuthGuide probe (see lib/probes.ts). */
+  tested?: boolean;
 }
 
 // ---- Injected dependencies ----
@@ -82,6 +84,8 @@ export type BraveSearch = (q: string, count?: number) => Promise<{ title: string
 export type SafeFetch = (url: string) => Promise<{
   url: string; status: number; contentMd: string; title: string | null; publishedAt: string | null;
 }>;
+/** Optional probe transport (SSRF-guarded GET, manual redirects). Absent in unit tests -> probes are skipped. */
+export type Probe = (url: string) => Promise<{ status: number; headers: Record<string, string>; body: string }>;
 export type VerifyQuote = (quote: string, sourceText: string) => boolean;
 export type ScoreClaim = (claim: Omit<TClaim, "confidence" | "confidenceReasons">) => {
   confidence: Confidence; reasons: string[]; conflict: boolean;
@@ -126,6 +130,7 @@ export interface Deps {
   braveSearch: BraveSearch;
   safeFetch: SafeFetch;
   verifyQuote: VerifyQuote;
+  probe?: Probe;
   scoreClaim: ScoreClaim;
   store: Store;
   sleep: (ms: number) => Promise<void>;

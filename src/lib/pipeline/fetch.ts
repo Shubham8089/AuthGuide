@@ -11,7 +11,7 @@ export interface FetchOutcome { sources: FetchedSource[]; failed: string[] }
 async function fetchOne(ctx: RunContext, url: string) {
   // Mintlify/Docusaurus-style markdown variant first: cleaner text, better quote matching.
   try {
-    if (!hasExtension(url)) {
+    if (!hasExtension(url) && new URL(url).pathname !== "/") {
       const md = await ctx.deps.safeFetch(url.replace(/\/$/, "") + ".md").catch(() => null);
       if (md && md.status >= 200 && md.status < 300 && md.contentMd.trim().length > 200 && !/^\s*<(!doctype|html)/i.test(md.contentMd)) return md;
     }

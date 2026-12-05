@@ -98,6 +98,34 @@ async function discoverFromWebsite(ctx: RunContext, app: AppInfo, add: (c: Candi
   }
 }
 
+/** Homepage + /pricing on the app's own official origin. Always fetched (sign-up / sandbox / free-tier scan). */
+export function requiredUrls(app: AppInfo): string[] {
+  const base = app.website ?? app.docsRoot;
+  if (!base) return [];
+  try {
+    const o = new URL(base).origin;
+    if (!o.startsWith("https://")) return [];
+    return [`${o}/`, `${o}/pricing`];
+  } catch { return []; }
+}
+
+/** Targeted fee searches; only official-domain results are kept (code-enforced, verify re-checks the tier). */
+export async function discoverFeeUrls(ctx: RunContext, app: AppInfo): Promise<string[]> {
+  const out: string[] = [];
+  for (const q of [`${app.name} security assessment cost`, `${app.name} API pricing developer`]) {
+    try {
+      for (const r of await ctx.deps.braveSearch(q, 5)) {
+        if (classifyTier(r.url, app) === "official" && !out.includes(r.url)) out.push(r.url);
+      }
+    } catch (e) {
+      await ctx.emit("discover", `Search failed for "${q}" (${e instanceof Error ? e.message : "error"})`);
+    }
+  }
+  const picked = out.slice(0, 3);
+  if (picked.length) await ctx.emit("discover", `Found ${picked.length} official fee pages`, { urls: picked });
+  return picked;
+}
+
 export async function discoverUrls(ctx: RunContext, app: AppInfo): Promise<string[]> {
   const cands = new Map<string, Candidate>();
   const add = (c: Candidate) => { const k = normalizeUrl(c.url); if (!cands.has(k)) cands.set(k, c); };

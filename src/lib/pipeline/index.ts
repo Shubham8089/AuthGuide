@@ -1,10 +1,13 @@
 // Pipeline orchestrator (specs §12). runPipeline(jobId, query) writes job_events at each step.
 import { BudgetExceeded } from "./budget";
 import { RunContext } from "./context";
-import { discoverUrls } from "./discover";
+import { discoverFeeUrls, discoverUrls, requiredUrls } from "./discover";
+import { detectQuickFactClaims } from "./detect";
+import { authorizeUrlFromClaims, observationsToExtracted, runProbes } from "../probes";
 import { defaultDeps } from "./deps";
 import { extractFromSources } from "./extract";
 import { fetchPages, persistSources } from "./fetch";
+import { classifyTier, normalizeUrl } from "./util";
 import { resolveApp } from "./resolve";
 import { runCommunity } from "./community";
 import { synthesize } from "./synthesize";
@@ -56,10 +59,15 @@ export async function runPipeline(jobId: string, query: string, opts: RunOptions
 
     // 2. Discover + 3. Fetch
     const official: FetchedSource[] = [];
-    const urls = await discoverUrls(ctx, app);
+    const picked = await discoverUrls(ctx, app);
+    const fee = ctx.budget.canStartOptional() ? await discoverFeeUrls(ctx, app) : [];
+    const extra = [...requiredUrls(app), ...fee];
+    const seen = new Set(picked.map(normalizeUrl));
+    const urls = [...picked, ...extra.filter((u) => { const k = normalizeUrl(u); if (seen.has(k)) return false; seen.add(k); return true; })];
+    const optionalUrls = new Set(requiredUrls(app).map(normalizeUrl)); // homepage and /pricing may legitimately 404
     const fetched = await fetchPages(ctx, app, urls);
     official.push(...fetched.sources);
-    fetched.failed.forEach((u) => ctx.notFound.push(`Could not fetch ${u}`));
+    fetched.failed.filter((u) => !optionalUrls.has(normalizeUrl(u))).forEach((u) => ctx.notFound.push(`Could not fetch ${u}`));
     await persistSources(ctx, app, official);
     if (app.userWebsite) {
       const sig = (app.authSignals ??= newAuthSignals());
@@ -74,8 +82,32 @@ export async function runPipeline(jobId: string, query: string, opts: RunOptions
     ex.skipped.forEach((u) => ctx.notFound.push(`Facts from ${u} could not be extracted`));
     await ctx.emit("extract", `Extracted ${claims.length} facts from ${official.length} pages`);
 
+    // 4b. Deterministic sign-up / sandbox / free-tier hits (exact verified quotes) from all official pages.
+    const detected = detectQuickFactClaims(official, deps.verifyQuote);
+    claims = [...claims, ...detected];
+    if (detected.length) await ctx.emit("extract", `Keyword scan found ${detected.length} sign-up, sandbox or free-tier hits`);
+
+    // 4c. Tested probes: well-known OAuth metadata + a fake-client authorize request (official domains only, max 3 requests).
+    const probeSources: FetchedSource[] = [];
+    if (deps.probe && ctx.budget.canStartOptional()) {
+      try {
+        const isOfficialUrl = (u: string) => classifyTier(u, app) === "official";
+        const base = app.docsRoot ?? app.website;
+        const authUrl = authorizeUrlFromClaims(claims, isOfficialUrl);
+        const origin = authUrl ? new URL(authUrl).origin : base ? new URL(base).origin : null;
+        const obs = await runProbes({ probe: deps.probe, origin, claims, isOfficialUrl, now: () => new Date(deps.now()) });
+        const p = observationsToExtracted(obs);
+        claims = [...claims, ...p.claims];
+        probeSources.push(...p.sources);
+        if (obs.length) await ctx.emit("extract", `Tested ${obs.length} endpoint${obs.length === 1 ? "" : "s"} on official domains`);
+      } catch (e) {
+        await ctx.emit("extract", `Probes skipped (${e instanceof Error ? e.message : "error"})`);
+      }
+    }
+    await persistSources(ctx, app, probeSources);
+
     // 5. Community (optional; skipped when time/budget is short or nothing official was read)
-    let all = [...official];
+    let all = [...official, ...probeSources];
     if (ctx.budget.canStartOptional()) {
       try {
         const c = await runCommunity(ctx, app, new Set(official.map((s) => s.url)));

@@ -84,7 +84,8 @@ export const Artifact = z.object({        // drafted materials (§14)
   contentMd: z.string(),
 });
 
-export const QUICK_FACT_KEYS = ["freeSignup", "sandbox", "oauth", "apiKey", "reviewRequired"] as const;
+// freeSignup is legacy (old guides only); new guides use selfServeSignup + freeTier.
+export const QUICK_FACT_KEYS = ["selfServeSignup", "freeTier", "sandbox", "oauth", "apiKey", "reviewRequired"] as const;
 export const QuickFactDraft = z.object({
   answer: z.enum(["yes", "no", "unknown"]),
   note: z.string(),                        // <=10 words
@@ -94,7 +95,8 @@ export const QuickFact = QuickFactDraft.extend({
   confidence: Confidence.optional(),       // computed in code from cited claims, NEVER by the LLM
 });
 const quickFactsShape = <T extends z.ZodTypeAny>(f: T) => z.object({
-  freeSignup: f, sandbox: f, oauth: f, apiKey: f, reviewRequired: f,
+  selfServeSignup: f.optional(), freeTier: f.optional(), freeSignup: f.optional(),  // old guides lack the first two
+  sandbox: f, oauth: f, apiKey: f, reviewRequired: f,
 });
 export const QuickFacts = quickFactsShape(QuickFact);
 export const QuickFactsDraft = quickFactsShape(QuickFactDraft);
@@ -107,7 +109,7 @@ export const Guide = z.object({
     headline: z.string(),                  // "Easy — no review needed for ≤25 workspaces"
     buildEffort: z.string(),               // "1–3 days"
     approvalWait: z.string(),              // "None" | "up to 1 week" | "4–8+ weeks" | "Unknown"
-    costSummary: z.string(),               // "Free" | "$X–$Y assessment/year" | "Unknown"
+    costSummary: z.string().optional(),    // legacy: old guides only; the UI shows "Paid requirements" from cost claims instead
     recommendation: z.string(),            // one clear call, e.g. "Use OAuth unpublished now; publish before customer #25"
     confidence: Confidence,                // guideConfidence() over all claims the guide cites (code-computed)
     confidenceBreakdown: z.object({        // optional: older guides lack it

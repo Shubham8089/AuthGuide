@@ -147,16 +147,32 @@ export function claimBacksQuickFact(c: TClaim): boolean {
   return comm.size >= 2;
 }
 
-/** Downgrade unsupported yes/no to unknown and compute per-fact confidence from cited claims. Never LLM-set. Idempotent. */
+/** Quick facts that deterministic page scans can back: fact key -> claim key (see detect.ts). */
+const DETECTED_FACTS = { selfServeSignup: "quickfacts.signup", freeTier: "quickfacts.free_tier", sandbox: "quickfacts.sandbox" } as const;
+export const NONE_FOUND_NOTE = "None found in docs";
+
+/**
+ * Downgrade unsupported yes/no to unknown and compute per-fact confidence from cited claims. Never LLM-set. Idempotent.
+ * Detected facts (sign-up, free tier, sandbox): a verified keyword-hit claim turns Unknown into Yes; no hit stays Unknown ("None found in docs").
+ */
 export function applyQuickFactTrust<G extends { quickFacts?: TGuide["quickFacts"] }>(guide: G, claims: TClaim[]): G {
-  const qf = guide.quickFacts;
+  const qf = guide.quickFacts as Record<string, { answer: "yes" | "no" | "unknown"; note: string; claimKeys: string[]; confidence?: Confidence } | undefined> | undefined;
   if (!qf) return guide;
   const byKey = new Map(claims.map((c) => [c.key, c]));
-  for (const k of Object.keys(qf) as (keyof typeof qf)[]) {
+  for (const [fk, ck] of Object.entries(DETECTED_FACTS)) {
+    qf[fk] ??= { answer: "unknown", note: NONE_FOUND_NOTE, claimKeys: [] };
+    const f = qf[fk]!, hit = byKey.get(ck);
+    if (f.answer === "unknown" && hit && claimBacksQuickFact(hit)) {
+      f.answer = "yes"; f.note = "Found in docs"; f.claimKeys = [...new Set([...f.claimKeys, ck])];
+    }
+  }
+  for (const k of Object.keys(qf)) {
     const f = qf[k];
+    if (!f) continue;
     const cited = [...new Set(f.claimKeys)].filter((x) => byKey.has(x)).map((x) => byKey.get(x)!);
     f.claimKeys = cited.map((c) => c.key);
     if (f.answer !== "unknown" && !cited.some(claimBacksQuickFact)) { f.answer = "unknown"; f.note = "Not verified"; }
+    if (f.answer === "unknown" && cited.length === 0 && k in DETECTED_FACTS) f.note = NONE_FOUND_NOTE;
     f.confidence = f.answer === "unknown" ? "unknown" : guideConfidence(cited);
   }
   return guide;

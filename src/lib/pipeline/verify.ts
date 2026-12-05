@@ -2,7 +2,8 @@
 import type { RunContext } from "./context";
 import type { TClaim, TFactBase, TGuide } from "../schema";
 import type { AppInfo, FetchedSource, TIntakeQuestion } from "./types";
-import { applyGuideConfidences, normalizeUrl } from "./util";
+import { isPaidRequirementEvidence } from "../paid";
+import { applyGuideConfidences, normalizeUrl, pruneClaimKeys } from "./util";
 
 type Merged = Omit<TClaim, "confidence" | "confidenceReasons">;
 
@@ -12,28 +13,36 @@ export interface VerifyResult {
   quotesChecked: number;
   quotesVerified: number;
   droppedEvidence: number;
+  /** cost claims removed because no official, developer-fee evidence backed them */
+  rejectedCost: number;
 }
 
 export function verifyAndScore(ctx: RunContext, claims: Merged[], guide: TGuide, sources: FetchedSource[]): VerifyResult {
   const { verifyQuote, scoreClaim } = ctx.deps;
   const byUrl = new Map(sources.map((s) => [normalizeUrl(s.url), s]));
-  let checked = 0, verified = 0, dropped = 0;
+  let checked = 0, verified = 0, dropped = 0, rejectedCost = 0;
 
-  const scored: TClaim[] = claims.map((c) => {
-    const evidence = c.evidence.flatMap((e) => {
+  const scored: TClaim[] = claims.flatMap((c): TClaim[] => {
+    let evidence = c.evidence.flatMap((e) => {
       const src = byUrl.get(normalizeUrl(e.sourceUrl));
       if (!src) { dropped++; return []; } // hallucinated / unfetched URL guard
       let ok = false;
       if (e.quote) { checked++; ok = verifyQuote(e.quote, src.contentMd); if (ok) verified++; }
       return [{ ...e, sourceUrl: src.url, sourceTier: src.tier, quoteVerified: ok, sourceDate: e.sourceDate ?? src.publishedAt }];
     });
+    // "Paid requirements": only official evidence about fees a developer must pay for OAuth/API access or approval.
+    if (c.section === "cost") {
+      evidence = evidence.filter(isPaidRequirementEvidence);
+      if (evidence.length === 0) { rejectedCost++; return []; }
+    }
     const base = { ...c, evidence };
     const s = scoreClaim(base);
-    return { ...base, confidence: s.confidence, confidenceReasons: s.reasons, conflict: s.conflict };
+    return [{ ...base, confidence: s.confidence, confidenceReasons: s.reasons, conflict: s.conflict }];
   });
 
+  pruneClaimKeys(guide, new Set(scored.map((c) => c.key))); // guide must not cite rejected cost claims
   const finalGuide = applyGuideConfidences(guide, scored);
-  return { claims: scored, guide: finalGuide, quotesChecked: checked, quotesVerified: verified, droppedEvidence: dropped };
+  return { claims: scored, guide: finalGuide, quotesChecked: checked, quotesVerified: verified, droppedEvidence: dropped, rejectedCost };
 }
 
 export async function persistResult(

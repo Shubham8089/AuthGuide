@@ -1,3 +1,4 @@
+import { makeProbeFn } from "../probes";
 import type { Deps, Store, AppRecord } from "./types";
 
 /** Real implementations (Agent A's modules), loaded lazily so tests never import them. */
@@ -21,6 +22,7 @@ export async function defaultDeps(): Promise<Deps> {
     braveSearch: search.braveSearch,
     safeFetch: fetcher.safeFetch,
     verifyQuote: quotes.verifyQuote,
+    probe: makeProbeFn(),
     scoreClaim: confidence.scoreClaim as Deps["scoreClaim"],
     store,
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),

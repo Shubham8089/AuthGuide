@@ -18,6 +18,7 @@ const CORE_IDS = new Set(["capabilities", "data_handling", "audience", "account_
 export function normalizeKey(key: string, section: string): string {
   let k = key.trim().toLowerCase().replace(/[^a-z0-9._]+/g, "_").replace(/^_+|_+$/g, "");
   if (!k) k = "misc";
+  if (/^(quickfacts|tested)\.[a-z0-9_]+$/.test(k)) return k; // code-generated keys keep their namespace
   if (!k.startsWith(section + ".")) k = `${section}.${k.replace(/^[a-z_]+\./, "")}`;
   return k;
 }
@@ -50,7 +51,7 @@ export function mergeCandidates(items: ExtractedClaim[]): Merged[] {
     }
     out.push({
       key, section: best.claim.section, statement: best.claim.statement.trim(), claimType: best.claim.claimType,
-      evidence, conflict: false, tested: false,
+      evidence, conflict: false, tested: all.some((x) => x.tested === true),
     });
   }
   return out;
@@ -158,7 +159,7 @@ export function fallback(app: AppInfo, claims: Merged[], notFound: string[], why
     {
       verdict: {
         difficulty: "unknown", headline: "Unknown: not enough verified information",
-        buildEffort: "Unknown", approvalWait: "Unknown", costSummary: "Unknown",
+        buildEffort: "Unknown", approvalWait: "Unknown",
         recommendation: `Not enough evidence on ${app.name}. Read its developer docs before committing.`,
         claimKeys: [],
       },
