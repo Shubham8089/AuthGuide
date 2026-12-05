@@ -25,6 +25,40 @@ describe("classifyAuthorize", () => {
   });
 });
 
+describe("classifyAuthorize validity", () => {
+  it("never claims success on 5xx; unclear redirects/JSON make no class", () => {
+    expect(classifyAuthorize(res(500, "<html>Sign in</html>"))).toBe("blocked");
+    expect(classifyAuthorize(res(502))).toBe("blocked");
+    expect(classifyAuthorize(res(302, "", { location: "https://x.example.com/somewhere" }))).toBe("unclear");
+    expect(classifyAuthorize(res(302, "", { location: "https://auth.example.com/authorize/consent" }))).toBe("login/consent page");
+    expect(classifyAuthorize(res(200, '{"ok":true}', { "content-type": "application/json" }))).toBe("unclear");
+    expect(classifyAuthorize(res(200, "<html>Sign in</html>", { "content-type": "text/html" }))).toBe("login/consent page");
+    expect(classifyAuthorize(res(401))).toBe("rejects unknown client");
+  });
+});
+
+describe("metadata validity", () => {
+  const run = (r: ReturnType<typeof res>) => runProbes({ probe: async () => r, origin: "https://example.com", claims: [], isOfficialUrl: official, now });
+  it("HTML 200 is a false positive: no claim", async () => {
+    expect(await run(res(200, "<html><body>Welcome</body></html>", { "content-type": "text/html" }))).toEqual([]);
+  });
+  it("JSON without issuer+endpoint, or invalid JSON: no claim", async () => {
+    expect(await run(res(200, JSON.stringify({ issuer: "https://example.com" })))).toEqual([]);
+    expect(await run(res(200, JSON.stringify({ authorization_endpoint: "https://example.com/a" })))).toEqual([]);
+    expect(await run(res(200, "{not json"))).toEqual([]);
+  });
+  it("valid JSON metadata (issuer + token_endpoint) is claimed", async () => {
+    const obs = await run(res(200, JSON.stringify({ issuer: "https://example.com", token_endpoint: "https://example.com/t" }), { "content-type": "application/json" }));
+    expect(obs).toHaveLength(1);
+    expect(obs[0]).toMatchObject({ key: "tested.oauth_metadata", statement: "Tested 2026-12-05: OAuth metadata found (HTTP 200)." });
+  });
+  it("5xx authorize still records only a blocked class, never success", async () => {
+    const probe: ProbeFn = async () => res(503, "<html>Sign in</html>");
+    const obs = await runProbes({ probe, origin: null, claims: [authClaim], isOfficialUrl: official, now });
+    expect(obs[0].statement).toBe("Tested 2026-12-05: authorize endpoint blocked (HTTP 503).");
+  });
+});
+
 describe("runProbes", () => {
   it("probes well-known + authorize with a fake client, max 3 requests, and records tested observations", async () => {
     const urls: string[] = [];
@@ -39,9 +73,9 @@ describe("runProbes", () => {
     expect(urls[2]).toContain("client_id=authguide-probe");
     expect(urls[2]).toContain("response_type=code");
     expect(urls[2]).toContain(encodeURIComponent("https://example.com/cb"));
-    expect(obs.map((o) => o.key)).toEqual(["tested.oauth_metadata", "tested.openid_config", "tested.authorize_endpoint"]);
-    expect(obs[2].statement).toContain("2026-12-05");
-    expect(obs[2].statement).toContain("rejects unknown client");
+    expect(obs.map((o) => o.key)).toEqual(["tested.openid_config", "tested.authorize_endpoint"]);
+    expect(obs[0].statement).toBe("Tested 2026-12-05: OpenID configuration found (HTTP 200).");
+    expect(obs[1].statement).toBe("Tested 2026-12-05: authorize endpoint rejects unknown client (HTTP 302).");
   });
   it("skips non-official hosts and produces no claim on probe failure", async () => {
     const probe = vi.fn<ProbeFn>(async () => { throw new Error("timeout"); });

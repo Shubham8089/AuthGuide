@@ -45,4 +45,42 @@ describe("quick fact detection", () => {
     expect(g.quickFacts.freeTier?.answer).toBe("yes");
     expect(g.quickFacts.sandbox).toMatchObject({ answer: "unknown", note: "None found in docs" });
   });
+  describe("strong vs weak", () => {
+    const keysOf = (t: string) => detectQuickFactClaims([page("https://x.com/p", t)], verifyQuote).map((c) => c.claim.key).sort();
+    it("Jira-like vague quotes are weak, not strong", () => {
+      expect(keysOf("Admins can run a test environment of the workflow for their team.")).toEqual(["quickfacts.sandbox_weak"]);
+      expect(keysOf("Our staging process keeps releases safe.")).toEqual(["quickfacts.sandbox_weak"]);
+      expect(keysOf("Developer console pages are public.")).toEqual(["quickfacts.signup_weak"]);
+      expect(keysOf("Contact sales to sign up for an enterprise plan.")).toEqual(["quickfacts.signup_weak"]);
+      expect(keysOf("You can register your interest below.")).toEqual(["quickfacts.signup_weak"]);
+    });
+    it("strong quotes are claimed under the main key only", () => {
+      expect(keysOf("Use the sandbox to try the API.")).toEqual(["quickfacts.sandbox"]);
+      expect(keysOf("Use the test environment for API and OAuth calls.")).toEqual(["quickfacts.sandbox"]);
+      expect(keysOf("Run the UAT tenant for developer integration tests.")).toEqual(["quickfacts.sandbox"]);
+      expect(keysOf("Sign up for a free developer account.")).toEqual(["quickfacts.signup"]);
+      expect(keysOf("Create an app in the developer console to get a client ID.")).toEqual(["quickfacts.signup"]);
+      expect(keysOf("Register for an account to get API keys.")).toEqual(["quickfacts.signup"]);
+    });
+    it("a strong hit on any page suppresses the weak claim", () => {
+      const out = detectQuickFactClaims([page("https://x.com/a", "A test environment for staff."), page("https://x.com/b", "Try the sandbox.")], verifyQuote);
+      expect(out.map((c) => c.claim.key)).toEqual(["quickfacts.sandbox"]);
+    });
+    it("weak hits yield Unknown 'Mentioned only; unclear'; strong verified yield Yes", () => {
+      const toClaims = (t: string): TClaim[] => mergeCandidates(detectQuickFactClaims([page("https://x.com/p", t)], verifyQuote)).map((c) => ({
+        ...c, confidence: "high", confidenceReasons: [], evidence: c.evidence.map((e) => ({ ...e, quoteVerified: true })),
+      }));
+      const weak = { quickFacts: emptyQuickFacts() };
+      applyQuickFactTrust(weak as never, toClaims("Admins can run a test environment.\nDeveloper console pages are public."));
+      expect(weak.quickFacts.sandbox).toMatchObject({ answer: "unknown", note: "Mentioned only; unclear", claimKeys: [] });
+      expect(weak.quickFacts.selfServeSignup).toMatchObject({ answer: "unknown", note: "Mentioned only; unclear" });
+      const strong = { quickFacts: emptyQuickFacts() };
+      applyQuickFactTrust(strong as never, toClaims("Sign up to get API keys.\nUse the sandbox."));
+      expect(strong.quickFacts.selfServeSignup?.answer).toBe("yes");
+      expect(strong.quickFacts.sandbox.answer).toBe("yes");
+      const none = { quickFacts: emptyQuickFacts() };
+      applyQuickFactTrust(none as never, []);
+      expect(none.quickFacts.sandbox).toMatchObject({ answer: "unknown", note: "None found in docs" });
+    });
+  });
 });
