@@ -36,8 +36,9 @@ export function SourceChip({ url, tier }: { url: string; tier: string }) {
   );
 }
 
-export function TestedBadge() {
-  return <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium" title="Someone did this step">Tested</span>;
+export function TestedBadge({ date }: { date?: string | null }) {
+  const d = date && !Number.isNaN(Date.parse(date)) ? new Date(date).toLocaleDateString("en", { dateStyle: "medium" }) : null;
+  return <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium" title="Observed by an AuthGuide probe">{d ? `Tested ${d}` : "Tested"}</span>;
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {

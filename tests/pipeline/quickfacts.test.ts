@@ -31,7 +31,9 @@ describe("quickFacts trust", () => {
       freeSignup: fact("yes", ["a.contra"]), reviewRequired: fact("no", ["a.other"]),
     });
     applyQuickFactTrust(g as never, claims);
-    for (const f of Object.values(g.quickFacts)) expect(f).toMatchObject({ answer: "unknown", note: "Not verified", confidence: "unknown" });
+    const { selfServeSignup, freeTier, ...checked } = g.quickFacts;
+    for (const f of Object.values(checked)) expect(f).toMatchObject({ answer: "unknown", note: "Not verified", confidence: "unknown" });
+    for (const f of [selfServeSignup, freeTier]) expect(f).toMatchObject({ answer: "unknown", note: "None found in docs", confidence: "unknown" });
   });
   it("accepts >=2 independent community sources but not two answers in one thread", () => {
     const so = (u: string) => ev({ sourceTier: "dev_community", sourceUrl: u });

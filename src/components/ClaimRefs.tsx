@@ -3,12 +3,14 @@ import { ConfidencePill, SourceChip, TestedBadge, lowest, type Conf } from "./ui
 
 export type ClaimMap = Record<string, TClaim>;
 
+const testedDate = (c: TClaim) => c.evidence.find((e) => e.sourceDate)?.sourceDate ?? null;
+
 export function ClaimDetail({ claim }: { claim: TClaim }) {
   return (
     <div className="rounded border border-border p-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <ConfidencePill level={claim.confidence} />
-        {claim.tested && <TestedBadge />}
+        {claim.tested && <TestedBadge date={testedDate(claim)} />}
         {claim.conflict && <span className="text-xs font-medium" style={{ color: "var(--low-fg)" }}>Conflict</span>}
         <span className="text-xs text-muted">{claim.claimType === "estimate" ? "Estimate" : "Fact"}</span>
       </div>
@@ -49,7 +51,7 @@ export function ClaimRefs({ keys, claims }: { keys: string[]; claims: ClaimMap }
       <summary className="inline-flex items-center gap-1.5">
         <ConfidencePill level={level} />
         {found.some((c) => c.conflict) && <span title="Conflict" style={{ color: "var(--low-fg)" }}>⚠</span>}
-        {found.some((c) => c.tested) && <TestedBadge />}
+        {found.some((c) => c.tested) && <TestedBadge date={testedDate(found.find((c) => c.tested)!)} />}
         <span className="text-xs text-muted underline decoration-dotted group-open:no-underline">
           {found.length} claim{found.length > 1 ? "s" : ""}
         </span>

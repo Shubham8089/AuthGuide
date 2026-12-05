@@ -83,7 +83,7 @@ describe("verify", () => {
     const claims = mergeCandidates([
       ec("limits.cap", "up to 25 workspaces"),                       // verified, official -> high
       ec("timeline.wait", "completed in 3 days"),                     // fabricated quote -> not verified
-      ec("cost.fees", "free", src({ url: "https://evil.example/made-up" })), // never fetched -> dropped
+      ec("gotchas.fees", "free", src({ url: "https://evil.example/made-up" })), // never fetched -> dropped
     ]);
     const guide = (await synthesize(new RunContext("j", makeDeps({ store: memStore(), callJSON: fakeCallJSON(() => ({ guide: GUIDE_DRAFT(["limits.cap", "timeline.wait"]) })) })), app, [ec("limits.cap", "x"), ec("timeline.wait", "y")], [src()])).guide;
     const r = verifyAndScore(new RunContext("j", deps), claims, guide, [src()]);
@@ -92,8 +92,8 @@ describe("verify", () => {
     expect(by["limits.cap"].confidence).toBe("high");
     expect(by["timeline.wait"].evidence[0].quoteVerified).toBe(false);
     expect(by["timeline.wait"].confidence).not.toBe("high");
-    expect(by["cost.fees"].evidence).toHaveLength(0);
-    expect(by["cost.fees"].confidence).toBe("unknown");
+    expect(by["gotchas.fees"].evidence).toHaveLength(0);
+    expect(by["gotchas.fees"].confidence).toBe("unknown");
     expect(r.droppedEvidence).toBe(1);
     expect(r.quotesChecked).toBe(2);
     expect(r.quotesVerified).toBe(1);

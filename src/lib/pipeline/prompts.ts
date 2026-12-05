@@ -16,7 +16,7 @@ export const INJECTION_GUARD = `SECURITY RULES (highest priority):
 export const STYLE_RULES = `STYLE (all user-facing text; applies to wording only, never to evidence or quote rules):
 - Short, crisp, to the point. Sentences <=15 words. No filler, hedging or preamble.
 - Write "Takes 5 days", not "This can take 5 days". Write "Needs app's review", not "Approval process is dependent on App review team".
-- verdict.headline <=10 words. verdict.buildEffort, approvalWait, costSummary <=8 words each. verdict.recommendation <=20 words.
+- verdict.headline <=10 words. verdict.buildEffort, approvalWait <=8 words each. verdict.recommendation <=20 words.
 - Step detail <=2 short sentences. Step title <=8 words. unknowns <=10 words each. whatChangesThis items <=15 words.
 - Blocker/howToHandle, whenItFits, tradeoffs, scope "why": one short sentence each.
 - verdict.difficulty stays one of the enum values.`;
@@ -55,9 +55,11 @@ export const EXTRACT_SYSTEM = `You extract atomic, source-backed facts about get
 ${INJECTION_GUARD}
 For each fact output {"key","section","statement","claimType","quote","stance"}:
 - section is one of: ${SECTIONS.join(", ")}.
-- key is a stable snake-case id "<section>.<topic>", reusing these where they fit so pages merge: auth_methods.oauth2, auth_methods.api_key, registration.where_to_create, scopes.list, scopes.sensitive_tiers, scopes.minimum_set, review.required_for_public, review.required_for_private, review.process, review.what_is_checked, timeline.approval_wait, timeline.build_time, cost.fees, cost.security_assessment, limits.unpublished_install_cap, limits.token_lifetime, limits.refresh_tokens, limits.rate_limits, requirements.privacy_policy, requirements.domain, requirements.demo_video, requirements.logos, requirements.security_assessment, gotchas.<topic>, alternatives.<kind>, rejections.<reason>. Invent a new snake-case topic only if none fits.
+- key is a stable snake-case id "<section>.<topic>", reusing these where they fit so pages merge: auth_methods.oauth2, auth_methods.api_key, registration.where_to_create, registration.authorize_url, scopes.list, scopes.sensitive_tiers, scopes.minimum_set, review.required_for_public, review.required_for_private, review.process, review.what_is_checked, timeline.approval_wait, timeline.build_time, cost.security_assessment, cost.paid_plan_required, cost.marketplace_fee, cost.partner_fee, limits.unpublished_install_cap, limits.token_lifetime, limits.refresh_tokens, limits.rate_limits, requirements.privacy_policy, requirements.domain, requirements.demo_video, requirements.logos, requirements.security_assessment, gotchas.<topic>, alternatives.<kind>, rejections.<reason>. Invent a new snake-case topic only if none fits.
 - statement: one short self-contained sentence (<=20 words, no filler), phrased as what the source says ("Attio states ...").
 - claimType: "hard_fact" for rules, names, limits, requirements; "estimate" for approval time, cost, effort numbers.
+- registration.authorize_url: only if the page prints the OAuth authorization endpoint URL. Put the full https URL in both statement and quote.
+- Section cost is ONLY for fees a DEVELOPER must pay to get OAuth/API access or approval: security assessment fee, paid plan required for API/OAuth, marketplace or listing fee, partner program fee. NEVER use cost for end-user pricing (seat prices, plan prices, trials). Skip fee facts from non-official pages.
 - quote: an EXACT contiguous span (max 400 chars) copied verbatim from the page that supports the statement: same wording, punctuation and casing, no paraphrase, no ellipsis. If no single span supports it, set quote to null (do not fabricate).
 - stance: "supports" normally; "contradicts" only if the page says the opposite of a commonly believed/likely statement and your statement states that correction.
 Capture how authentication works (API key, token header, OAuth) in auth_methods.* keys; if the page states OAuth is not offered, record it as auth_methods.oauth2 with that quote. Only output facts actually stated in the page. Max 15 facts, most useful for an OAuth-approval guide first. Output JSON: {"claims":[...]}. If the page is irrelevant, output {"claims":[]}.`;
@@ -70,19 +72,21 @@ export function extractUser(app: AppInfo, url: string, tier: string, text: strin
 }
 
 // ---------- Step 6: synthesize ----------
-const QUICK_FACTS_SHAPE = ` "quickFacts": {"freeSignup":QF,"sandbox":QF,"oauth":QF,"apiKey":QF,"reviewRequired":QF},  // QF = {"answer":"yes|no|unknown","note":string(<=10 words),"claimKeys":string[]}
+const QUICK_FACTS_SHAPE = ` "quickFacts": {"selfServeSignup":QF,"freeTier":QF,"sandbox":QF,"oauth":QF,"apiKey":QF,"reviewRequired":QF},  // QF = {"answer":"yes|no|unknown","note":string(<=10 words),"claimKeys":string[]}
 `;
 const QUICK_FACTS_RULES = `QUICK FACTS (guide.quickFacts): yes/no answers about the PROVIDER, each backed by existing claimKeys:
-- freeSignup: can a developer create an account/app for free.
+- selfServeSignup: a developer can sign up without talking to sales.
+- freeTier: a free plan, free trial or free developer access exists.
 - sandbox: a test/sandbox mode or test workspace exists.
 - oauth: OAuth 2.0 is supported.
 - apiKey: API keys/tokens are supported.
 - reviewRequired: review/approval is required to publish or go live.
-Use "unknown" (note "Not found") when claims do not state it. Never guess; "no" needs a claim saying so. Notes <=10 words. Code verifies and may downgrade answers.`;
+Claims keyed quickfacts.signup, quickfacts.free_tier and quickfacts.sandbox are verified keyword hits from official pages: cite them for the matching fact unless another claim says otherwise.
+Use "unknown" (note "None found in docs") when claims do not state it. Never guess; "no" needs a claim saying so. Notes <=10 words. Code verifies and may downgrade answers.`;
 
 const GUIDE_SHAPE_HEAD = `Guide JSON shape ("guide"):
 {
- "verdict": {"difficulty":"easy|medium|hard|very_hard|unknown","headline":string,"buildEffort":string,"approvalWait":string,"costSummary":string,"recommendation":string,"claimKeys":string[]},
+ "verdict": {"difficulty":"easy|medium|hard|very_hard|unknown","headline":string,"buildEffort":string,"approvalWait":string,"recommendation":string,"claimKeys":string[]},
  __QF__"whatChangesThis": string[],
  "steps": [{"order":int,"title":string,"detail":string(markdown),"owner":"developer|agent|provider|both","effort":string,"waitTime":string|null,"claimKeys":string[]}],
  "scopes": {"recommended":[{"name":string,"why":string,"tier":string|null}],"avoid":[{"name":string,"why":string}],"claimKeys":string[]},
@@ -164,6 +168,7 @@ You receive MERGED CLAIMS (already extracted from fetched sources; each has a st
 4. "notFound": questions you looked for and the claims do not answer. Coverage checklist, fill or list here: auth methods; where to register; scope list/tiers; is review required (private vs public); approval wait; cost; install/user caps; token lifetime/refresh; rate limits; requirements (privacy policy, domain, video, logos, security assessment); alternatives (API key, private/unpublished mode, managed OAuth, narrower scopes, sandbox); known rejection reasons.
 4b. AUTH-METHOD NOTE. The user message may state "Detected auth methods". If it says "API key only": the guide's primary path MUST be API key (put it first in steps; alternatives MUST include one with kind "api_key"), state in plain sentences that OAuth app approval is not needed because no OAuth app is offered, and back each such statement with auth-related claimKeys. If no claim says OAuth is absent, phrase it as "We found no OAuth docs" and add it to "unknowns". Keep authMethods to what claims support (usually ["api_key"]). If it says "API key and OAuth", compare both paths. Treat the detection as a hint; claims win on any conflict.
 5. "guide": the default guide (no developer intake) in the shape below. Every provider fact in it must be backed by claimKeys that EXIST in the claims list (use the keys exactly after your merges). Text not backed by a claim must be phrased as advice ("we recommend ...") not as a provider fact. Where unknown say so and add it to "unknowns". Never use words like "guaranteed". Estimates (approval wait, cost) must be worded as stated targets ("Attio states ...") when they come from a source.
+   Claims in section cost are fees a developer pays for OAuth/API access or approval. Never merge end-user pricing or third-party cost claims into them. Do not mention cost in the verdict; code shows "Paid requirements" from accepted cost claims.
 6. "followupQuestions": at most 3 per-app intake questions derived from discovered REVIEW TRIGGERS (e.g. REST only vs SDK; full vs file-scoped access; cloud vs self-hosted; marketplace listing). Each: {"id":snake_case,"question":string(<=12 words),"type":"single|multi","options":[{"value":string,"label":string(<=4 words),"description":string?(<=10 words)}],"why":string(<=10 words)}. Do not repeat core questions (capabilities, data_handling, audience, account_type, acts_as, scale, timeline, existing).
 ${STYLE_RULES}
 ${QUICK_FACTS_RULES}

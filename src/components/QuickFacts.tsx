@@ -1,7 +1,7 @@
 import type { TQuickFacts } from "@/lib/schema";
 
 const LABELS: [keyof TQuickFacts, string][] = [
-  ["freeSignup", "Free signup"], ["sandbox", "Sandbox"], ["oauth", "OAuth 2.0"], ["apiKey", "API key"], ["reviewRequired", "Review required"],
+  ["selfServeSignup", "Self-serve sign-up"], ["freeTier", "Free tier"], ["freeSignup", "Free signup"], ["sandbox", "Sandbox"], ["oauth", "OAuth 2.0"], ["apiKey", "API key"], ["reviewRequired", "Review required"],
 ];
 const ANSWER = {
   yes: { icon: "\u2713", text: "Yes", bg: "var(--high-bg)", fg: "var(--high-fg)" },

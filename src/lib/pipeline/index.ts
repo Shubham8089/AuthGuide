@@ -92,7 +92,7 @@ export async function runPipeline(jobId: string, query: string, opts: RunOptions
     if (deps.probe && ctx.budget.canStartOptional()) {
       try {
         const isOfficialUrl = (u: string) => classifyTier(u, app) === "official";
-        const base = app.docsRoot ?? app.website;
+        const base = app.website ?? app.docsRoot;
         const authUrl = authorizeUrlFromClaims(claims, isOfficialUrl);
         const origin = authUrl ? new URL(authUrl).origin : base ? new URL(base).origin : null;
         const obs = await runProbes({ probe: deps.probe, origin, claims, isOfficialUrl, now: () => new Date(deps.now()) });
