@@ -33,7 +33,7 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
       <TestedChip claims={factBase?.claims ?? []} fallbackDate={factBase?.researchedAt} />
       {factBase && (
         <p className="mt-3 text-xs text-muted-foreground">
-          Researched {new Date(factBase.researchedAt).toLocaleDateString("en", { dateStyle: "medium" })} · {factBase.sourcesUsed.length} sources
+          Researched {new Date(factBase.researchedAt).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })} · {factBase.sourcesUsed.length} sources
           {` · ${factBase.claims.length} claims total`}{high !== null && ` · ${high}% of cited claims High`}
         </p>
       )}

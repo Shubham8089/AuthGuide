@@ -44,7 +44,7 @@ export function SourceChip({ url, tier }: { url: string; tier: string }) {
 }
 
 export function TestedBadge({ date }: { date?: string | null }) {
-  const d = date && !Number.isNaN(Date.parse(date)) ? new Date(date).toLocaleDateString("en", { dateStyle: "medium" }) : null;
+  const d = date && !Number.isNaN(Date.parse(date)) ? new Date(date).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" }) : null;
   return (
     <Badge variant="outline" title="Observed by an AuthGuide probe">
       <FlaskConical aria-hidden />{d ? `Tested ${d}` : "Tested"}

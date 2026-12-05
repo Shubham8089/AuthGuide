@@ -28,7 +28,7 @@ export default async function AppPage({ params }: P) {
           
           {app.website && <a className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-foreground" href={app.website} target="_blank" rel="noopener noreferrer">{app.website.replace(/^https?:\/\//, "")}<ExternalLink className="size-3" aria-hidden /></a>}
           {app.docs_root && <a className="underline underline-offset-2 hover:text-foreground" href={app.docs_root} target="_blank" rel="noopener noreferrer">Docs</a>}
-          {app.last_researched_at && <span>{new Date(app.last_researched_at).toLocaleDateString("en", { dateStyle: "medium" })}</span>}
+          {app.last_researched_at && <span>{new Date(app.last_researched_at).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })}</span>}
           {factBase && <span>{factBase.sourcesUsed.length} sources</span>}
         </p>
       </header>
