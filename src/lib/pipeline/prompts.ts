@@ -70,10 +70,20 @@ export function extractUser(app: AppInfo, url: string, tier: string, text: strin
 }
 
 // ---------- Step 6: synthesize ----------
-const GUIDE_SHAPE = `Guide JSON shape ("guide"):
+const QUICK_FACTS_SHAPE = ` "quickFacts": {"freeSignup":QF,"sandbox":QF,"oauth":QF,"apiKey":QF,"reviewRequired":QF},  // QF = {"answer":"yes|no|unknown","note":string(<=10 words),"claimKeys":string[]}
+`;
+const QUICK_FACTS_RULES = `QUICK FACTS (guide.quickFacts): yes/no answers about the PROVIDER, each backed by existing claimKeys:
+- freeSignup: can a developer create an account/app for free.
+- sandbox: a test/sandbox mode or test workspace exists.
+- oauth: OAuth 2.0 is supported.
+- apiKey: API keys/tokens are supported.
+- reviewRequired: review/approval is required to publish or go live.
+Use "unknown" (note "Not found") when claims do not state it. Never guess; "no" needs a claim saying so. Notes <=10 words. Code verifies and may downgrade answers.`;
+
+const GUIDE_SHAPE_HEAD = `Guide JSON shape ("guide"):
 {
  "verdict": {"difficulty":"easy|medium|hard|very_hard|unknown","headline":string,"buildEffort":string,"approvalWait":string,"costSummary":string,"recommendation":string,"claimKeys":string[]},
- "whatChangesThis": string[],
+ __QF__"whatChangesThis": string[],
  "steps": [{"order":int,"title":string,"detail":string(markdown),"owner":"developer|agent|provider|both","effort":string,"waitTime":string|null,"claimKeys":string[]}],
  "scopes": {"recommended":[{"name":string,"why":string,"tier":string|null}],"avoid":[{"name":string,"why":string}],"claimKeys":string[]},
  "requirements": [{"item":string,"claimKeys":string[]}],
@@ -82,7 +92,9 @@ const GUIDE_SHAPE = `Guide JSON shape ("guide"):
  "agentHelp": {"agentCanDo":[{"task":string,"artifactId":string|null}],"youMustDo":string[]},
  "unknowns": string[]
 }
-Do NOT output confidence, confidenceBreakdown, artifacts, generatedAt, appSlug or intake: code sets them.`;
+Do NOT output confidence (anywhere, incl. quickFacts), confidenceBreakdown, artifacts, generatedAt, appSlug or intake: code sets them.`;
+const GUIDE_SHAPE = GUIDE_SHAPE_HEAD.replace("__QF__", QUICK_FACTS_SHAPE + " ");
+const TAILOR_SHAPE = GUIDE_SHAPE_HEAD.replace("__QF__", "") + "\nDo NOT output quickFacts: code copies them from the default guide.";
 
 export const ARTIFACT_IDS = [
   "scope_map", "scope_justification", "precheck", "listing_copy", "demo_video_script", "admin_install_note", "rejection_reply",
@@ -154,6 +166,7 @@ You receive MERGED CLAIMS (already extracted from fetched sources; each has a st
 5. "guide": the default guide (no developer intake) in the shape below. Every provider fact in it must be backed by claimKeys that EXIST in the claims list (use the keys exactly after your merges). Text not backed by a claim must be phrased as advice ("we recommend ...") not as a provider fact. Where unknown say so and add it to "unknowns". Never use words like "guaranteed". Estimates (approval wait, cost) must be worded as stated targets ("Attio states ...") when they come from a source.
 6. "followupQuestions": at most 3 per-app intake questions derived from discovered REVIEW TRIGGERS (e.g. REST only vs SDK; full vs file-scoped access; cloud vs self-hosted; marketplace listing). Each: {"id":snake_case,"question":string(<=12 words),"type":"single|multi","options":[{"value":string,"label":string(<=4 words),"description":string?(<=10 words)}],"why":string(<=10 words)}. Do not repeat core questions (capabilities, data_handling, audience, account_type, acts_as, scale, timeline, existing).
 ${STYLE_RULES}
+${QUICK_FACTS_RULES}
 ${GUIDE_SHAPE}
 ${ARTIFACT_HELP}
 Output JSON: {"authMethods":[...],"claimMerges":[...],"conflicts":[...],"notFound":[...],"guide":{...},"followupQuestions":[...]}.`;
@@ -192,7 +205,7 @@ Rules:
   * Skipped answers: assume the default and say so in whatChangesThis.
 - verdict reflects THIS developer's path (headline like "Easy: no review for <=25 workspaces").
 ${STYLE_RULES}
-${GUIDE_SHAPE}
+${TAILOR_SHAPE}
 ${ARTIFACT_HELP}
 Output the guide JSON object itself (the shape above, top level), nothing else.`;
 
@@ -207,6 +220,7 @@ export function tailorUser(
   const { artifacts: _a, generatedAt: _g, intake: _i, appSlug: _s, ...rest } = defaultGuide;
   void _a; void _g; void _i; void _s;
   const { confidence: _c, confidenceBreakdown: _b, ...verdict } = rest.verdict;
+  delete (rest as { quickFacts?: unknown }).quickFacts;
   void _c; void _b;
   const guideBrief = { ...rest, verdict };
   const facts = claims.map((c) => ({ key: c.key, statement: c.statement.slice(0, 240), confidence: c.confidence }));

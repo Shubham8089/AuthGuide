@@ -1,6 +1,6 @@
 // LLM-facing guide shape: same as Guide but WITHOUT fields that code owns (confidence, appSlug, intake, generatedAt).
 import { z } from "zod";
-import { Alternative, Guide } from "../schema";
+import { Alternative, Guide, QuickFactsDraft, QUICK_FACT_KEYS } from "../schema";
 import type { TGuide } from "../schema";
 import { RunContext } from "./context";
 import { defaultDeps } from "./deps";
@@ -12,16 +12,23 @@ import { collectClaimKeys } from "./util";
 const AltDraft = Alternative.omit({ confidence: true });
 
 // Drafted materials (artifacts) are NOT generated with the guide: they are produced on demand by generateDraft().
-export const GuideDraft = Guide.omit({ appSlug: true, intake: true, generatedAt: true, verdict: true, alternatives: true, artifacts: true }).extend({
+export const GuideDraft = Guide.omit({ appSlug: true, intake: true, generatedAt: true, verdict: true, alternatives: true, artifacts: true, quickFacts: true }).extend({
+  quickFacts: QuickFactsDraft.optional(),  // proposed by the synth LLM only; confidence is added in code
   verdict: Guide.shape.verdict.omit({ confidence: true, confidenceBreakdown: true }),
   alternatives: z.array(AltDraft),
 });
 export type TGuideDraft = z.infer<typeof GuideDraft>;
 
+/** All-unknown quick facts (used when the model omitted them). */
+export function emptyQuickFacts(): NonNullable<TGuide["quickFacts"]> {
+  return Object.fromEntries(QUICK_FACT_KEYS.map((k) => [k, { answer: "unknown", note: "Not verified", claimKeys: [], confidence: "unknown" }])) as NonNullable<TGuide["quickFacts"]>;
+}
+
 /** Attach code-owned fields. Confidences are placeholders until verify/tailor recomputes them. */
 export function finalizeGuide(draft: TGuideDraft, appSlug: string, intake: TGuide["intake"]): TGuide {
   const g = {
     ...draft,
+    quickFacts: draft.quickFacts ?? emptyQuickFacts(),
     appSlug,
     intake,
     artifacts: [] as TGuide["artifacts"],

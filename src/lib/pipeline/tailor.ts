@@ -54,6 +54,7 @@ export async function tailorGuide(
       continue;
     }
     const guide = finalizeGuide(cleanArtifacts(draft), appSlug, clean);
+    guide.quickFacts = app.default_guide.quickFacts ? structuredClone(app.default_guide.quickFacts) : undefined; // copied, never regenerated
     applyGuideConfidences(guide, claims); // guideConfidence over cited claims (code-computed)
     return { guide: Guide.parse(guide), costUsd: ctx.budget.spent };
   }

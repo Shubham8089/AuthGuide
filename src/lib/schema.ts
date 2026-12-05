@@ -84,6 +84,21 @@ export const Artifact = z.object({        // drafted materials (§14)
   contentMd: z.string(),
 });
 
+export const QUICK_FACT_KEYS = ["freeSignup", "sandbox", "oauth", "apiKey", "reviewRequired"] as const;
+export const QuickFactDraft = z.object({
+  answer: z.enum(["yes", "no", "unknown"]),
+  note: z.string(),                        // <=10 words
+  claimKeys: z.array(z.string()),
+});
+export const QuickFact = QuickFactDraft.extend({
+  confidence: Confidence.optional(),       // computed in code from cited claims, NEVER by the LLM
+});
+const quickFactsShape = <T extends z.ZodTypeAny>(f: T) => z.object({
+  freeSignup: f, sandbox: f, oauth: f, apiKey: f, reviewRequired: f,
+});
+export const QuickFacts = quickFactsShape(QuickFact);
+export const QuickFactsDraft = quickFactsShape(QuickFactDraft);
+
 export const Guide = z.object({
   appSlug: z.string(),
   intake: z.any().nullable(),              // IntakeAnswers or null for default guide
@@ -101,6 +116,7 @@ export const Guide = z.object({
     }).optional(),
     claimKeys: z.array(z.string()),
   }),
+  quickFacts: QuickFacts.optional(),       // optional: older guides lack it
   whatChangesThis: z.array(z.string()),    // "If you go public, review applies (+~1 week)"
   steps: z.array(Step),
   scopes: z.object({
@@ -119,4 +135,5 @@ export const Guide = z.object({
 
 export type TGuide = z.infer<typeof Guide>;
 export type TFactBase = z.infer<typeof FactBase>;
+export type TQuickFacts = z.infer<typeof QuickFacts>;
 export type TClaim = z.infer<typeof Claim>;

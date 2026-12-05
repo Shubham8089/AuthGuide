@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { guideBreakdown, guideConfidence } from "../confidence";
+import { guideBreakdown, guideConfidence, threadKey } from "../confidence";
 import type { TClaim, TGuide } from "../schema";
 import type { AppInfo, TIntakeAnswers } from "./types";
 
@@ -128,13 +128,37 @@ export function pruneClaimKeys<G>(guide: G, valid: Set<string>): G {
  * - alternatives[].confidence: over each alternative's own cited claims.
  * Unknown keys are ignored; no cited claims -> unknown.
  */
-export function applyGuideConfidences<G extends Pick<TGuide, "verdict" | "alternatives">>(guide: G, claims: TClaim[]): G {
+export function applyGuideConfidences<G extends Pick<TGuide, "verdict" | "alternatives"> & { quickFacts?: TGuide["quickFacts"] }>(guide: G, claims: TClaim[]): G {
   const byKey = new Map(claims.map((c) => [c.key, c]));
   const pick = (keys: string[]) => [...new Set(keys)].filter((k) => byKey.has(k)).map((k) => byKey.get(k)!);
   const cited = pick([...collectClaimKeys(guide), ...guide.verdict.claimKeys]);
   guide.verdict.confidence = guideConfidence(cited);
   guide.verdict.confidenceBreakdown = guideBreakdown(cited);
   for (const alt of guide.alternatives) alt.confidence = guideConfidence(pick(alt.claimKeys));
+  applyQuickFactTrust(guide, claims);
+  return guide;
+}
+
+/** A claim may back a yes/no quick fact: verified official quote, or >=2 independent community sources (verified quotes). */
+export function claimBacksQuickFact(c: TClaim): boolean {
+  const sup = c.evidence.filter((e) => e.stance === "supports");
+  if (sup.some((e) => e.sourceTier === "official" && e.quoteVerified && !!e.quote)) return true;
+  const comm = new Set(sup.filter((e) => (e.sourceTier === "provider_community" || e.sourceTier === "dev_community") && e.quoteVerified && !!e.quote).map((e) => threadKey(e.sourceUrl)));
+  return comm.size >= 2;
+}
+
+/** Downgrade unsupported yes/no to unknown and compute per-fact confidence from cited claims. Never LLM-set. Idempotent. */
+export function applyQuickFactTrust<G extends { quickFacts?: TGuide["quickFacts"] }>(guide: G, claims: TClaim[]): G {
+  const qf = guide.quickFacts;
+  if (!qf) return guide;
+  const byKey = new Map(claims.map((c) => [c.key, c]));
+  for (const k of Object.keys(qf) as (keyof typeof qf)[]) {
+    const f = qf[k];
+    const cited = [...new Set(f.claimKeys)].filter((x) => byKey.has(x)).map((x) => byKey.get(x)!);
+    f.claimKeys = cited.map((c) => c.key);
+    if (f.answer !== "unknown" && !cited.some(claimBacksQuickFact)) { f.answer = "unknown"; f.note = "Not verified"; }
+    f.confidence = f.answer === "unknown" ? "unknown" : guideConfidence(cited);
+  }
   return guide;
 }
 
