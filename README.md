@@ -8,7 +8,7 @@
 
 ## Why this exists
 
-You want users to "Connect Slack" or "Connect Drive" inside your product. That means your own OAuth app, and sometimes an approval you did not know existed. I hit three problems every time:
+You want users to "Connect Slack" or "Connect Drive" inside your product. That means your own OAuth app, and sometimes an approval you did not know existed. Three problems:
 
 - **Too much information.** Docs are long. One provider takes ten tabs.
 - **Scattered per tool.** Every provider has its own console, scopes, review gates and wait times. No single place.
@@ -91,7 +91,7 @@ Live generation takes 1 to 4 minutes. Limit: 15 per visitor per day.
 
 - Guides reflect public docs and threads at research time. Providers change rules. Check before you commit.
 - Approval times and costs are often unpublished. They show as estimates or Unknown.
-- Most claims are sourced, few are tested. Docs rendered only by JavaScript may not be readable.
+- Most claims are sourced, few are tested. 
 
 ## Infra
 
@@ -102,7 +102,7 @@ Live generation takes 1 to 4 minutes. Limit: 15 per visitor per day.
 - Composio: referenced as the managed-OAuth alternative, never a dependency.
 
 **Cloud and data**
-- Vercel: hosting, serverless functions in Mumbai (`bom1`), cached pages (ISR), auto-deploy on push.
+- Vercel: hosting, serverless functions in Mumbai (`bom1`).
 - Supabase Postgres (ap-south-1): apps, sources, claims, guides, jobs, feedback.
 - GitHub: source and the deploy trigger.
 - logo.dev: app logos as PNG.
