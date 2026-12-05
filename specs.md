@@ -443,6 +443,14 @@ export const Artifact = z.object({        // drafted materials (§14)
   contentMd: z.string(),
 });
 
+export const QuickFact = z.object({
+  answer: z.enum(["yes", "no", "unknown"]),
+  note: z.string(),                        // <=10 words
+  claimKeys: z.array(z.string()),
+  confidence: Confidence.optional(),       // code-computed from cited claims; never LLM-set
+});
+export const QuickFacts = z.object({ freeSignup: QuickFact, sandbox: QuickFact, oauth: QuickFact, apiKey: QuickFact, reviewRequired: QuickFact });
+
 export const Guide = z.object({
   appSlug: z.string(),
   intake: z.any().nullable(),              // IntakeAnswers or null for default guide
@@ -456,6 +464,7 @@ export const Guide = z.object({
     confidence: Confidence,                // = guideConfidence(cited claims): High if >=80% High and none Low; Low if >=25% Low/Unknown; else Medium
     claimKeys: z.array(z.string()),
   }),
+  quickFacts: QuickFacts.optional(),       // yes/no chips under the verdict; optional for older guides
   whatChangesThis: z.array(z.string()),    // "If you go public, review applies (+~1 week)"
   steps: z.array(Step),
   scopes: z.object({
@@ -482,6 +491,12 @@ export type TClaim = z.infer<typeof Claim>;
   `quoteVerified`, or `tested`. Those are computed in code.
 - Every `claimKeys` entry in a Guide must exist in the FactBase. Validation fails otherwise and the
   synthesizer is retried once with the error message.
+- `quickFacts` (freeSignup = free account/app creation; sandbox = test mode/workspace exists; oauth = OAuth 2.0
+  supported; apiKey = API keys/tokens supported; reviewRequired = review/approval needed to go live): the synth
+  LLM proposes `answer`, `note` (<=10 words) and `claimKeys`. Code then downgrades any `yes`/`no` to `unknown`
+  (note "Not verified") unless a cited claim has a verified official quote, or >=2 independent community
+  sources with verified quotes; it also sets each fact's `confidence` from the cited claims. Tailoring copies
+  `quickFacts` from the default guide unchanged. The UI shows them as chips (Yes / No / Unknown) under the verdict.
 - Any guide sentence that is not backed by a claim must be phrased as advice ("we recommend…"),
   not as a provider fact.
 

@@ -5,6 +5,7 @@ import { ClaimDetail, ClaimRefs, type ClaimMap } from "./ClaimRefs";
 import { Markdown } from "./Markdown";
 import { Card, ConfidencePill, Section, SourceChip } from "./ui";
 import { VerdictCard } from "./VerdictCard";
+import { QuickFactsRow } from "./QuickFacts";
 
 const OWNER: Record<string, string> = { developer: "You", agent: "Agent", provider: "Provider", both: "You + agent" };
 
@@ -18,6 +19,7 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
   return (
     <div>
       <VerdictCard v={guide.verdict} claims={claims} />
+      <QuickFactsRow facts={guide.quickFacts} />
       {factBase && (
         <p className="mt-2 text-xs text-muted">
           Researched {new Date(factBase.researchedAt).toLocaleDateString("en", { dateStyle: "medium" })} · {factBase.sourcesUsed.length} sources
