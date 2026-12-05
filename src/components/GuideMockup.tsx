@@ -41,11 +41,12 @@ export function GuideMockup() {
       </ul>
       <ol>
         <Step n={1} title="Create project and enable Drive API" meta="~10 min" owner="You" />
-        <Step n={2} title="Configure consent screen and scopes" meta="~5 min" owner="Agent" />
+        <Step n={2} title="Configure consent screen and scopes" meta="~5 min" owner="You" />
         <li className="mb-3 ml-9 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-[12.5px] leading-snug text-red-900">
           <AlertTriangle className="mt-px size-3.5 shrink-0" /><span><b className="font-semibold">Blocker:</b> Testing-mode refresh tokens expire in 7 days</span>
         </li>
-        <Step n={3} title="Submit app for verification" meta="Wait: several days" owner="Provider" last />
+        <Step n={3} title="Draft scope justification and demo script" meta="~2 min" owner="Agent" />
+        <Step n={4} title="Submit app for verification" meta="Wait: several days" owner="Provider" last />
       </ol>
       <div className="mt-1 flex items-center gap-3 text-[13.5px] font-medium text-green-700">
         <span className="grid size-6 place-items-center rounded-full border border-green-200 bg-green-50"><Check className="size-3.5" /></span>

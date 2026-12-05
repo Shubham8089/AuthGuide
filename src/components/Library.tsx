@@ -73,8 +73,8 @@ export function Library({ apps }: { apps: AppCardData[] }) {
 
       <section className="border-t border-border pt-8">
         <h2 className="text-lg font-semibold tracking-tight">Browse all apps</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {matches.map((a) => <AppCard key={a.slug} app={a} />)}
+        <div className="mt-4 flex flex-wrap gap-3">
+          {matches.map((a) => <div key={a.slug} className="grow basis-full sm:basis-[calc(50%-0.375rem)] lg:basis-[calc(33.333%-0.5rem)]"><AppCard app={a} /></div>)}
         </div>
       </section>
     </div>

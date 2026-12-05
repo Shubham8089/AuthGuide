@@ -17,7 +17,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} style={{ colorScheme: "light" }}>
       <body className="flex min-h-screen flex-col">
         <header className="border-b border-border">
-          <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
             <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
               <ShieldCheck className="size-5" strokeWidth={1.75} aria-hidden />
               AuthGuide
@@ -28,9 +28,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </nav>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">{children}</main>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10">{children}</main>
         <footer className="border-t border-border">
-          <div className="mx-auto max-w-5xl px-4 py-6 text-xs text-muted-foreground">
+          <div className="mx-auto max-w-6xl px-4 py-6 text-xs text-muted-foreground">
             Cited and rated. Verify critical details.
           </div>
         </footer>
