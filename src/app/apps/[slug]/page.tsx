@@ -6,14 +6,29 @@ import { notFound } from "next/navigation";
 import { GuideView } from "@/components/GuideView";
 import { FloatingTailor } from "@/components/FloatingTailor";
 import { IntakeForm } from "@/components/IntakeForm";
+import { AppLogo } from "@/components/AppLogo";
+import { SITE_NAME, clip, sentence } from "@/lib/site";
 import { getAppDetail } from "../../_server/backend";
 
 export const dynamic = "force-dynamic";
 type P = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
-  const d = await getAppDetail((await params).slug);
-  return { title: d ? `${d.app.name} OAuth guide · AuthGuide` : "Not found · AuthGuide" };
+  const slug = (await params).slug;
+  const d = await getAppDetail(slug);
+  if (!d) return { title: "Guide not found", robots: { index: false } };
+  const v = d.defaultGuide?.verdict;
+  const title = `${d.app.name} OAuth setup guide`;
+  const description = clip(
+    v ? `${sentence(v.headline)} ${sentence(v.recommendation)}` : d.app.summary ? sentence(d.app.summary) : `How to register an OAuth app with ${d.app.name}: steps, blockers and approval time.`,
+    200,
+  );
+  const url = `/apps/${slug}`;
+  return {
+    title, description, alternates: { canonical: url },
+    openGraph: { type: "article", siteName: SITE_NAME, title: `${title} | ${SITE_NAME}`, description, url },
+    twitter: { card: "summary_large_image", title: `${title} | ${SITE_NAME}`, description },
+  };
 }
 
 export default async function AppPage({ params }: P) {
@@ -22,21 +37,23 @@ export default async function AppPage({ params }: P) {
   const { app, factBase, defaultGuide, followupQuestions } = d;
   return (
     <div>
-      <header className="mb-8">
+      <header className="mb-8 flex items-start gap-4">
+        <AppLogo name={app.name} website={app.website} size={52} className="mt-0.5" />
+        <div className="min-w-0">
         <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-semibold tracking-tight">{app.name}{app.category && <Badge variant="outline" className="font-normal text-muted-foreground">{app.category}</Badge>}</h1>
         <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          
           {app.website && <a className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-foreground" href={app.website} target="_blank" rel="noopener noreferrer">{app.website.replace(/^https?:\/\//, "")}<ExternalLink className="size-3" aria-hidden /></a>}
           {app.docs_root && <a className="underline underline-offset-2 hover:text-foreground" href={app.docs_root} target="_blank" rel="noopener noreferrer">Docs</a>}
           {app.last_researched_at && <span>{new Date(app.last_researched_at).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })}</span>}
           {factBase && <span>{factBase.sourcesUsed.length} sources</span>}
         </p>
+        </div>
       </header>
 
       {!defaultGuide ? (
         <p className="rounded-lg border border-border bg-card p-4 text-sm">
-          {app.status === "failed" ? "Research failed. " : "No guide yet. "}
-          <Link href="/" className="underline underline-offset-2">Library</Link>
+          {app.status === "failed" ? "Research for this app did not finish. " : "There is no guide for this app yet. "}
+          <Link href="/" className="underline underline-offset-2">Back to the library</Link>
         </p>
       ) : (
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">

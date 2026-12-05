@@ -11,7 +11,7 @@ import { braveSearch } from "@/lib/search";
 export type AppSummary = {
   slug: string; name: string; category: string | null; summary: string | null;
   overall_confidence: string | null; difficulty: string | null; is_seeded: boolean;
-  approval_wait?: string | null;
+  approval_wait?: string | null; website?: string | null;
 };
 export type AppDetail = {
   app: AppSummary & { website: string | null; docs_root: string | null; last_researched_at: string | null; status: string };
@@ -25,7 +25,7 @@ function summary(a: db.AppRow): AppSummary {
   return {
     slug: a.slug, name: a.name, category: a.category, summary: a.summary,
     overall_confidence: a.overall_confidence, difficulty: a.default_guide?.verdict.difficulty ?? null,
-    is_seeded: a.is_seeded, approval_wait: a.default_guide?.verdict.approvalWait ?? null,
+    is_seeded: a.is_seeded, approval_wait: a.default_guide?.verdict.approvalWait ?? null, website: a.website,
   };
 }
 function detail(a: db.AppRow): AppDetail["app"] {

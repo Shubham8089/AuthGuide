@@ -1,5 +1,6 @@
-import { AlertTriangle, Check, Clock, Cloud } from "lucide-react";
+import { AlertTriangle, Check, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { AppLogo } from "./AppLogo";
 
 const OWNER = {
   You: "bg-blue-50 text-blue-700",
@@ -29,7 +30,7 @@ export function GuideMockup() {
     <div aria-hidden="true" className="relative select-none rounded-xl border border-border bg-card p-4 shadow-[0_12px_32px_-8px_rgba(20,20,20,0.12),0_2px_6px_rgba(20,20,20,0.05)] sm:p-[18px]">
       <span className="absolute -top-2.5 right-4 rounded-full border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Example</span>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="grid size-[30px] place-items-center rounded-[7px] border border-border bg-muted"><Cloud className="size-4" /></span>
+        <AppLogo name="Google Drive" domain="google.com" size={30} />
         <span className="text-base font-semibold tracking-tight">Google Drive</span>
         <Badge variant="outline" className="font-normal text-muted-foreground">Cloud Storage</Badge>
         <Badge variant="high" className="ml-auto gap-1.5"><span className="size-1.5 rounded-full bg-current" />High confidence</Badge>
