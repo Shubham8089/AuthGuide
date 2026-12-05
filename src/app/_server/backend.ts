@@ -46,6 +46,7 @@ export const getAppDetail = cache(async (slug: string): Promise<AppDetail | null
 });
 
 export const getGuideById = cache(async (id: string): Promise<{ guide: TGuide; app: AppDetail["app"]; factBase: TFactBase | null } | null> => {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null; // not a uuid: avoid a DB error, answer 404
   const r = await db.getGuide(id);
   return r ? { guide: r.guide.guide, app: detail(r.app), factBase: r.app.fact_base } : null;
 });
