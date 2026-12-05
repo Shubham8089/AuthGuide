@@ -32,10 +32,11 @@ export function NotInLibrary({ query, busy, onGenerate }: { query: string; busy:
     <div className="mt-4 rounded-lg border border-dashed border-border p-4 text-sm">
       <p className="mb-3 font-medium">Not in the library.</p>
 
-      <p className="mb-2 text-muted">Is it one of these?</p>
       {cands === null ? (
         <p className="mb-3 text-muted" aria-live="polite">Looking…</p>
       ) : cands.length ? (
+        <>
+        <p className="mb-2 text-muted">Is it one of these?</p>
         <div className="mb-3 flex flex-wrap gap-2">
           {cands.map((c) => (
             <button
@@ -49,8 +50,9 @@ export function NotInLibrary({ query, busy, onGenerate }: { query: string; busy:
             </button>
           ))}
         </div>
+        </>
       ) : (
-        <p className="mb-3 text-muted">{note ?? "No matches."}</p>
+        <p className="mb-3 text-muted">{note ?? "Not sure? Enter its website."}</p>
       )}
 
       <label htmlFor="site" className="mb-1 block text-muted">Or enter its website</label>

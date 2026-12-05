@@ -7,6 +7,8 @@ import { Card, ConfidencePill, Section, SourceChip } from "./ui";
 import { VerdictCard } from "./VerdictCard";
 import { QuickFactsRow } from "./QuickFacts";
 import { Feedback } from "./Feedback";
+import { CollapsibleSection } from "./Collapsible";
+import { TestedChip } from "./TestedChip";
 
 const OWNER: Record<string, string> = { developer: "You", agent: "Agent", provider: "Provider", both: "You + agent" };
 
@@ -15,16 +17,21 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
   const draftTypes: DraftType[] = guide.artifacts.map((a) => ({ id: a.id, title: a.title }));
   for (const t of guide.agentHelp.agentCanDo) if (t.artifactId && !draftTypes.some((d) => d.id === t.artifactId)) draftTypes.push({ id: t.artifactId, title: t.task });
   const appSlug = slug ?? guide.appSlug;
-  const high = factBase?.claims.length ? Math.round((factBase.claims.filter((c) => c.confidence === "high").length / factBase.claims.length) * 100) : null;
+  const claimInfo = Object.fromEntries((factBase?.claims ?? []).map((c) => [c.key, c.statement.slice(0, 160)]));
+  // One definition everywhere: % of CITED claims that are High, from verdict.confidenceBreakdown (same source as the header line).
+  const b = guide.verdict.confidenceBreakdown;
+  const cited = b ? b.high + b.medium + b.low + b.unknown : 0;
+  const high = b && cited > 0 ? Math.round((b.high / cited) * 100) : null;
 
   return (
     <div>
       <VerdictCard v={guide.verdict} claims={claims} />
       <QuickFactsRow facts={guide.quickFacts} />
+      <TestedChip claims={factBase?.claims ?? []} fallbackDate={factBase?.researchedAt} />
       {factBase && (
         <p className="mt-2 text-xs text-muted">
           Researched {new Date(factBase.researchedAt).toLocaleDateString("en", { dateStyle: "medium" })} · {factBase.sourcesUsed.length} sources
-          {high !== null && ` · ${high}% High`}
+          {` · ${factBase.claims.length} claims total`}{high !== null && ` · ${high}% of cited claims High`}
         </p>
       )}
 
@@ -57,7 +64,7 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
       </Section>
 
       {(guide.scopes.recommended.length > 0 || guide.scopes.avoid.length > 0) && (
-        <Section title="Scopes">
+        <CollapsibleSection title="Scopes" count={guide.scopes.recommended.length + guide.scopes.avoid.length}>
           <Card>
             <ul className="space-y-2 text-sm">
               {guide.scopes.recommended.map((s) => (
@@ -69,21 +76,21 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
             </ul>
             <div className="mt-2"><ClaimRefs keys={guide.scopes.claimKeys} claims={claims} /></div>
           </Card>
-        </Section>
+        </CollapsibleSection>
       )}
 
       {guide.requirements.length > 0 && (
-        <Section title="Requirements">
+        <CollapsibleSection title="Requirements" count={guide.requirements.length}>
           <ul className="space-y-2">
             {guide.requirements.map((r, i) => (
               <li key={i} className="text-sm"><div>{r.item}</div><div className="mt-1"><ClaimRefs keys={r.claimKeys} claims={claims} /></div></li>
             ))}
           </ul>
-        </Section>
+        </CollapsibleSection>
       )}
 
       {guide.blockers.length > 0 && (
-        <Section title="Blockers">
+        <CollapsibleSection title="Blockers" count={guide.blockers.length}>
           <div className="space-y-3">
             {guide.blockers.map((b, i) => (
               <Card key={i}>
@@ -93,7 +100,7 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
               </Card>
             ))}
           </div>
-        </Section>
+        </CollapsibleSection>
       )}
 
       {guide.alternatives.length > 0 && (
@@ -138,7 +145,7 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
 
       {draftTypes.length > 0 && (
         <Section title="Drafts">
-          <Drafts slug={appSlug} guideId={guideId} types={draftTypes} />
+          <Drafts slug={appSlug} guideId={guideId} types={draftTypes} claims={claimInfo} />
         </Section>
       )}
 
@@ -151,12 +158,11 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
       </Section>
 
       {factBase && (
-        <Section title="Claims and sources">
-          <details className="rounded-lg border border-border bg-card p-4">
-            <summary className="text-sm font-medium">{factBase.claims.length} claims · {factBase.sourcesUsed.length} sources</summary>
-            <div className="mt-3 space-y-2">
+        <CollapsibleSection title="Claims and sources" id="claims" count={factBase.claims.length}>
+          <div className="rounded-lg border border-border bg-card p-4">
+            <div className="space-y-2">
               {factBase.claims.map((c) => (
-                <div key={c.key}><div className="mb-1 text-xs text-muted">{c.section} · {c.key}</div><ClaimDetail claim={c} /></div>
+                <div key={c.key} id={`claim-${c.key}`} className="scroll-mt-4"><div className="mb-1 text-xs text-muted">{c.section} · {c.key}</div><ClaimDetail claim={c} /></div>
               ))}
             </div>
             <h3 className="mb-2 mt-4 text-sm font-medium">Sources</h3>
@@ -167,8 +173,8 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
                 <ul className="list-disc pl-5 text-sm text-muted">{factBase.notFound.map((n, i) => <li key={i}>{n}</li>)}</ul>
               </>
             )}
-          </details>
-        </Section>
+          </div>
+        </CollapsibleSection>
       )}
     </div>
   );

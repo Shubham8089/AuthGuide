@@ -56,6 +56,37 @@ export function filterCandidates(results: RawResult[], query: string, max = 4): 
   return out;
 }
 
+// ---- candidate scoring (/api/resolve) ----
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
+const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** +3 when the domain label (no TLD) contains the normalized query (or equals one of its words); +1 when title/description has the query as a whole word. */
+export function scoreCandidate(c: SiteCandidate, query: string): number {
+  const nq = norm(query);
+  if (!nq) return 0;
+  let score = 0;
+  const label = norm(c.domain.split(".")[0]);
+  const qWords = query.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+  // label contains the query, or the query (several words) contains the label as a whole word; "pact" does not match "pactbase"
+  if (label.length >= 3 && nq.length >= 3 && (label.includes(nq) || qWords.includes(label))) score += 3;
+  const words = query.trim().split(/\s+/).map(escRe).join("\\s+");
+  if (words && new RegExp(`(?<![\\p{L}\\p{N}])${words}(?![\\p{L}\\p{N}])`, "iu").test(`${c.title} ${c.description}`)) score += 1;
+  return score;
+}
+
+/**
+ * Merge results from several queries, score, and pick at most `max` chips.
+ * Zero-score candidates are dropped unless fewer than 2 scored remain; when nothing scores, returns [] (UI shows only the website input).
+ */
+export function rankCandidates(results: RawResult[], query: string, max = 4): SiteCandidate[] {
+  const all = filterCandidates(results, query, 50).map((c, i) => ({ c, i, s: scoreCandidate(c, query) }));
+  all.sort((a, b) => b.s - a.s || a.i - b.i);
+  const scored = all.filter((x) => x.s > 0);
+  if (!scored.length) return [];
+  const pick = scored.length >= 2 ? scored : [...scored, ...all.filter((x) => x.s === 0).slice(0, 2 - scored.length)];
+  return pick.slice(0, max).map((x) => x.c);
+}
+
 // ---- auth-method detection ----
 export interface AuthSignals { oauthPages: number; apiKeyPages: number; noOauth: boolean; seen: Set<string> }
 export type AuthHint = "api_key_only" | "oauth_only" | "both" | "unknown";

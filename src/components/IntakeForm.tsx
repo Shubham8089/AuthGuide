@@ -47,12 +47,12 @@ export function IntakeForm({ slug, appName, followups }: { slug: string; appName
           <fieldset key={q.id}>
             <legend className="text-sm font-medium">{q.question.replaceAll("{App}", appName)}</legend>
             <p className="mb-1.5 text-xs text-muted">{q.why}</p>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
               {q.options.map((o) => {
                 const on = Array.isArray(sel) ? sel.includes(o.value) : sel === o.value;
                 return (
                   <button key={o.value} type="button" aria-pressed={on} title={o.description} onClick={() => set(q, o.value)}
-                    className={`rounded-full border px-3 py-1 text-sm ${on ? "border-accent bg-accent text-white" : "border-border bg-white hover:border-accent"}`}>
+                    className={`rounded-lg border px-2 py-1 text-center text-xs leading-tight sm:rounded-full sm:px-3 sm:text-sm ${on ? "border-accent bg-accent text-white" : "border-border bg-white hover:border-accent"}`}>
                     {o.label}
                   </button>
                 );

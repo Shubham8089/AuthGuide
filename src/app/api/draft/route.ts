@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   try {
     // Cache hits are free; the daily "tailor" limit is consumed only when the model is called.
     const r = await generateDraft(slug, artifactId, guideId, { allow: async () => (await consumeRateLimit(ip, "tailor")).ok });
-    return NextResponse.json({ artifact: r.artifact });
+    return NextResponse.json({ artifact: r.artifact, cached: r.cached });
   } catch (e) {
     if (e instanceof DraftError) {
       if (e.code === "not_found" || e.code === "not_ready") return err(404, "not_found", e.message);

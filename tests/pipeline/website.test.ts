@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addAuthPage, authHintOf, filterCandidates, newAuthSignals, normalizeWebsite } from "../../src/lib/pipeline/website";
+import { addAuthPage, authHintOf, filterCandidates, newAuthSignals, normalizeWebsite, rankCandidates, scoreCandidate } from "../../src/lib/pipeline/website";
 import { discoverUrls } from "../../src/lib/pipeline/discover";
 import { resolveApp } from "../../src/lib/pipeline/resolve";
 import { RunContext } from "../../src/lib/pipeline/context";
@@ -89,5 +89,34 @@ describe("website mode", () => {
     expect(urls).toEqual(expect.arrayContaining(["https://docs.pactbase.in/", "https://docs.pactbase.in/authentication", "https://docs.pactbase.in/api-keys", "https://docs.pactbase.in/keys"]));
     expect(app.docsRoot).toBe("https://docs.pactbase.in");
     expect(queries).toEqual(expect.arrayContaining(["site:pactbase.in oauth", "site:docs.pactbase.in api key", "site:docs.pactbase.in authentication", "site:pactbase.in developer"]));
+  });
+});
+
+describe("scoreCandidate / rankCandidates", () => {
+  const r = (url: string, title = "t", description = "d") => ({ url, title, description });
+  const c = (domain: string, title = "t", description = "d") => ({ domain, url: `https://${domain}`, title, description });
+  it("+3 when domain label contains the query or vice versa, +1 for whole-word title/description", () => {
+    expect(scoreCandidate(c("pactbase.in"), "Pactbase")).toBe(3);
+    expect(scoreCandidate(c("pactbase.in", "Pactbase | Contracts"), "pactbase")).toBe(4);
+    expect(scoreCandidate(c("pact.io", "Pact"), "pactbase")).toBe(0);
+    expect(scoreCandidate(c("acme.com"), "acme crm")).toBe(3); // label contained in query
+    expect(scoreCandidate(c("nyc.gov", "About the Pactbaseline"), "pactbase")).toBe(0); // not a whole word
+    expect(scoreCandidate(c("x.com", "Try Pactbase today"), "pactbase")).toBe(1);
+    expect(scoreCandidate(c("ab.com"), "ab")).toBe(0); // too short to match on label
+  });
+  it("drops noise, collapses subdomains and ranks the real site first", () => {
+    const out = rankCandidates([
+      r("https://pact.io"), r("https://nyc.gov/x"), r("https://docs.pactbase.in/api"), r("https://pactbase.in/"), r("https://pactbase.com/"), r("https://b.com"),
+    ], "Pactbase");
+    expect(out.map((x) => x.domain)).toEqual(["pactbase.in", "pactbase.com"]);
+  });
+  it("tops up to 2 with unscored results when only one scores", () => {
+    const out = rankCandidates([r("https://pact.io"), r("https://pactbase.in"), r("https://nyc.gov")], "pactbase");
+    expect(out.map((x) => x.domain)).toEqual(["pactbase.in", "pact.io"]);
+  });
+  it("returns nothing when nothing scores, and caps at 4", () => {
+    expect(rankCandidates([r("https://pact.io"), r("https://nyc.gov")], "pactbase")).toEqual([]);
+    const many = ["a", "b", "c", "d", "e"].map((x) => r(`https://pactbase${x}.com`));
+    expect(rankCandidates(many, "pactbase")).toHaveLength(4);
   });
 });

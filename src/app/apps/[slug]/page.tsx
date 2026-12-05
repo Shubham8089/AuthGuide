@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GuideView } from "@/components/GuideView";
+import { FloatingTailor } from "@/components/FloatingTailor";
 import { IntakeForm } from "@/components/IntakeForm";
 import { getAppDetail } from "../../_server/backend";
 
@@ -39,11 +40,12 @@ export default async function AppPage({ params }: P) {
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="min-w-0 lg:order-1"><GuideView guide={defaultGuide} factBase={factBase} slug={app.slug} /></div>
           <aside className="lg:order-2">
-            <details open className="rounded-lg border border-border bg-card p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+            <details id="tailor" open className="scroll-mt-4 rounded-lg border border-border bg-card p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
               <summary className="font-semibold">Tailor guide</summary>
               <div className="mt-3"><IntakeForm slug={app.slug} appName={app.name} followups={followupQuestions} /></div>
             </details>
           </aside>
+          <FloatingTailor />
         </div>
       )}
     </div>
