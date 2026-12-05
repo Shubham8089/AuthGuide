@@ -49,7 +49,7 @@ export function ClaimRefs({ keys, claims }: { keys: string[]; claims: ClaimMap }
   const level = lowest(found.map((c) => c.confidence as Conf));
   return (
     <details className="group inline-block max-w-full align-top">
-      <summary className="inline-flex flex-wrap items-center gap-1.5">
+      <summary className="inline-flex flex-wrap items-center gap-1.5 max-sm:min-h-11">
         <ConfidencePill level={level} />
         {found.some((c) => c.conflict) && <AlertTriangle className="size-3.5" aria-label="Conflict" style={{ color: "var(--low-fg)" }} />}
         {found.some((c) => c.tested) && <TestedBadge date={testedDate(found.find((c) => c.tested)!)} />}

@@ -165,7 +165,7 @@ export function StepsFlow({ guide }: { guide: TGuide }) {
             <FlowRow key={s.order}
               before={fork && fork.before === idx ? <ForkBlock alt={fork.alt} altIdx={fork.altIdx} note={fork.note} /> : <><Down /><div className="hidden md:block" /></>}
               node={
-                <a href={`#step-${s.order}`} className="block rounded-lg border border-border bg-background px-3 py-2 no-underline transition-colors hover:bg-muted"
+                <a href={`#step-${s.order}`} className="block rounded-lg border border-border bg-background px-3 py-2 no-underline transition-colors hover:bg-muted max-sm:min-h-11"
                   style={{ borderLeft: `3px solid ${o.bar}` }}>
                   <div className="flex items-start justify-between gap-2">
                     <span className="min-w-0 text-sm font-semibold"><span className="mr-1.5 inline-flex size-5 items-center justify-center rounded-md bg-secondary text-xs tabular-nums">{s.order}</span>{s.title}</span>
@@ -175,7 +175,7 @@ export function StepsFlow({ guide }: { guide: TGuide }) {
                 </a>
               }
               blockers={bl.map(({ i, b }) => (
-                <a key={i} href={`#blocker-${i}`} className="block rounded-lg border px-3 py-1.5 no-underline hover:brightness-95"
+                <a key={i} href={`#blocker-${i}`} className="block rounded-lg border px-3 py-1.5 no-underline hover:brightness-95 max-sm:min-h-11"
                   style={{ background: "#fef2f2", borderColor: "#f0b4b4", borderLeft: "4px solid #dc2626" }}>
                   <span className="block text-[10px] font-bold uppercase tracking-wider" style={{ color: "#dc2626" }}>Blocker</span>
                   <span className="block text-xs font-semibold leading-snug" style={{ color: "#7f1d1d" }}>{b.blocker}</span>
@@ -193,7 +193,7 @@ export function StepsFlow({ guide }: { guide: TGuide }) {
           <div className="mb-2 text-[10px] font-bold uppercase tracking-wider" style={{ color: "#dc2626" }}>Other blockers</div>
           <div className="flex flex-wrap gap-2">
             {otherBlockers.map(({ b, i }) => (
-              <a key={i} href={`#blocker-${i}`} className="rounded-lg border px-3 py-1.5 text-xs font-semibold leading-snug no-underline hover:brightness-95"
+              <a key={i} href={`#blocker-${i}`} className="rounded-lg border px-3 py-1.5 text-xs font-semibold leading-snug no-underline hover:brightness-95 max-sm:flex max-sm:min-h-11 max-sm:items-center"
                 style={{ background: "#fef2f2", borderColor: "#f0b4b4", borderLeft: "4px solid #dc2626", color: "#7f1d1d" }}>{b.blocker}</a>
             ))}
           </div>
@@ -230,7 +230,7 @@ function ForkBlock({ alt, altIdx, note }: { alt: TGuide["alternatives"][number];
         </a>
       </div>
       <div className="mt-1 min-w-0 rounded-lg border px-3 py-1.5 text-xs md:mt-0 md:self-center" style={{ background: "#fffbeb", borderColor: "#e5c77a", color: "#78510a" }}>
-        <b>No:</b> <a href={`#alt-${altIdx}`} className="underline underline-offset-2">{alt.title}</a>
+        <b>No:</b> <a href={`#alt-${altIdx}`} className="underline underline-offset-2 max-sm:inline-block max-sm:py-3">{alt.title}</a>
         <span className="block text-muted-foreground">Avoids review; see Alternatives.</span>
       </div>
       <Down label={`Yes${note ? `: ${note}` : ""}`} /><div className="hidden md:block" />

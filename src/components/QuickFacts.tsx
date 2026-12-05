@@ -16,20 +16,20 @@ const DOT: Record<string, string> = { high: "var(--high-dot)", medium: "var(--me
 export function QuickFactsRow({ facts }: { facts?: TQuickFacts | null }) {
   if (!facts) return null;
   return (
-    <ul className="mt-3 flex flex-wrap gap-2" aria-label="Quick facts">
+    <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Quick facts">
       {LABELS.map(([k, label]) => {
         const f = facts[k];
         if (!f) return null;
         const a = ANSWER[f.answer] ?? ANSWER.unknown;
         const conf = f.confidence ?? "unknown";
         return (
-          <li key={k} title={f.note || undefined} className="max-w-full rounded-lg border border-border bg-background px-2.5 py-1.5">
-            <div className="flex items-center gap-1.5 text-xs">
-              <span className="font-medium">{label}</span>
+          <li key={k} title={f.note || undefined} className="min-w-0 rounded-lg border border-border bg-background px-2.5 py-1.5">
+            <div className="truncate text-xs font-medium">{label}</div>
+            <div className="mt-1 flex items-center gap-1.5 text-xs">
               <Badge variant={a.variant}><a.Icon aria-hidden />{a.text}</Badge>
-              <span className="size-2 rounded-full" style={{ background: DOT[conf] ?? DOT.unknown }} title={`Confidence: ${conf}`} aria-label={`Confidence ${conf}`} />
+              <span className="size-2 shrink-0 rounded-full" style={{ background: DOT[conf] ?? DOT.unknown }} title={`Confidence: ${conf}`} aria-label={`Confidence ${conf}`} />
             </div>
-            {f.note && <div className="mt-0.5 text-xs text-muted-foreground">{f.note}</div>}
+            {f.note && <div className="mt-1 line-clamp-2 break-words text-xs text-muted-foreground">{f.note}</div>}
           </li>
         );
       })}

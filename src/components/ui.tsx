@@ -35,7 +35,7 @@ export function SourceChip({ url, tier }: { url: string; tier: string }) {
   try { host = new URL(url).host; } catch {}
   return (
     <a href={url} target="_blank" rel="noopener noreferrer"
-      className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs transition-colors hover:bg-muted">
+      className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs max-sm:min-h-11 max-sm:px-2.5 transition-colors hover:bg-muted">
       <span className="font-medium">{TIER_LABEL[tier] ?? tier}</span>
       <span className="truncate text-muted-foreground">{host}</span>
       <ExternalLink className="size-3 shrink-0 text-muted-foreground" aria-hidden />

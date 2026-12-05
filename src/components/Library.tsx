@@ -34,7 +34,7 @@ export function Library({ apps }: { apps: AppCardData[] }) {
   return (
     <div>
       <section className="grid items-center gap-10 pb-10 pt-2 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-12 lg:pb-12">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-4xl font-semibold leading-[1.03] tracking-[-0.035em] sm:text-5xl">Efficient way to build OAuth</h1>
           <p className="mt-4 max-w-[30rem] text-base text-muted-foreground sm:text-[17px] sm:leading-relaxed">Get the shortest path to a working setup: exact steps, hidden blockers and faster alternatives.</p>
           <form
@@ -50,7 +50,7 @@ export function Library({ apps }: { apps: AppCardData[] }) {
               <input
                 id="q" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
                 placeholder="Search an app, e.g. Google Drive, Slack, Jira"
-                className="h-9 min-w-0 flex-1 truncate bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                className="h-9 min-w-0 flex-1 truncate max-sm:h-11 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
               />
               <Button type="submit" className="h-9 px-3.5">Find guide<ArrowRight aria-hidden /></Button>
             </div>

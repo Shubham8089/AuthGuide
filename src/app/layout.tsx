@@ -40,7 +40,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </nav>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10">{children}</main>
+        <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-10 [overflow-wrap:anywhere]">{children}</main>
         <footer className="border-t border-border">
           <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
             <p className="max-w-xl text-[13px] leading-relaxed">Guides are built from public docs. Always check the provider&apos;s current terms.</p>

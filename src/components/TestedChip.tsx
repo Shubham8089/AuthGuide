@@ -17,7 +17,7 @@ export function TestedChip({ claims, fallbackDate }: { claims: TClaim[]; fallbac
   const d = dateOf(first);
   return (
     <details className="mt-3 rounded-lg border border-border bg-background px-3 py-2 text-xs" aria-label="Tested claims">
-      <summary className="flex flex-wrap items-center gap-2">
+      <summary className="flex flex-wrap items-center gap-2 max-sm:min-h-11">
         <Badge variant="high"><FlaskConical aria-hidden />Tested{d ? ` ${d}` : ""}</Badge>
         <span>{clip(first.statement, 80)}</span>
         {tested.length > 1 && <span className="text-muted-foreground underline decoration-dotted underline-offset-2">+{tested.length - 1} more</span>}

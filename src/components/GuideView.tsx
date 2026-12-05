@@ -180,7 +180,7 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
         </CollapsibleSection>
       )}
       <p className="mt-10 border-t border-border pt-4 text-sm text-muted-foreground">
-        <Link href="/method" className="font-medium text-foreground underline underline-offset-2">How this guide was made</Link>
+        <Link href="/method" className="inline-block font-medium text-foreground underline underline-offset-2 max-sm:-my-3 max-sm:py-3">How this guide was made</Link>
         {" "}· sources, quote checks and how confidence is scored.
       </p>
     </div>

@@ -21,7 +21,7 @@ export function VerdictCard({ v, claims }: { v: TGuide["verdict"]; claims: Claim
         <DifficultyPill d={v.difficulty} />
         <ConfidencePill level={v.confidence} prefix="Confidence:" />
       </div>
-      {line && <p className="mt-2 text-xs text-muted-foreground">{line} · <Link href="/method" className="underline underline-offset-2 hover:text-foreground">How rated</Link></p>}
+      {line && <p className="mt-2 text-xs text-muted-foreground">{line} · <Link href="/method" className="inline-block underline underline-offset-2 hover:text-foreground max-sm:-my-3 max-sm:py-3">How rated</Link></p>}
       <h2 className="mt-3 text-xl font-semibold tracking-tight">{plain(v.headline)}</h2>
       <dl className="mt-5 grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
         {stats.map(([k, val]) => (
