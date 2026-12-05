@@ -68,7 +68,7 @@ export function NotInLibrary({ query, busy, onGenerate }: { query: string; busy:
       <label htmlFor="site" className="mb-1.5 block text-muted-foreground">Or enter its website</label>
       <Input
         id="site" value={typed} onChange={(e) => { setTyped(e.target.value); if (e.target.value) setPicked(null); }}
-        placeholder="example.com, or zoho.com/crm for one product" autoComplete="off" inputMode="url"
+        placeholder="example.com or zoho.com/crm" autoComplete="off" inputMode="url"
         className="mb-3"
       />
       <Button type="button" className="max-sm:w-full" disabled={busy || !website} onClick={() => website && onGenerate(website)}>
