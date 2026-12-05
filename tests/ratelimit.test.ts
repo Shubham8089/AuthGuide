@@ -7,16 +7,16 @@ import { estimateCostUsd, extractJson } from "../src/lib/llm";
 import { z } from "zod";
 
 describe("evaluateLimits", () => {
-  it("allows up to 5 generations per IP, blocks the 6th", () => {
-    for (let c = 0; c < 5; c++) expect(evaluateLimits({ kind: "generate", ipCount: c, globalCount: 0 }).ok).toBe(true);
-    const d = evaluateLimits({ kind: "generate", ipCount: 5, globalCount: 0 });
+  it("allows up to 15 generations per IP, blocks the 16th", () => {
+    for (let c = 0; c < 15; c++) expect(evaluateLimits({ kind: "generate", ipCount: c, globalCount: 0 }).ok).toBe(true);
+    const d = evaluateLimits({ kind: "generate", ipCount: 15, globalCount: 0 });
     expect(d.ok).toBe(false);
     expect(d.reason).toBe("ip");
-    expect(d.message).toMatch(/5 per day/);
+    expect(d.message).toMatch(/15 per day/);
   });
   it("remaining counts down", () => {
-    expect(evaluateLimits({ kind: "generate", ipCount: 0, globalCount: 0 }).remaining).toBe(4);
-    expect(evaluateLimits({ kind: "generate", ipCount: 4, globalCount: 0 }).remaining).toBe(0);
+    expect(evaluateLimits({ kind: "generate", ipCount: 0, globalCount: 0 }).remaining).toBe(14);
+    expect(evaluateLimits({ kind: "generate", ipCount: 14, globalCount: 0 }).remaining).toBe(0);
   });
   it("global cap of 150 blocks regardless of IP", () => {
     expect(evaluateLimits({ kind: "generate", ipCount: 0, globalCount: 149 }).ok).toBe(true);
@@ -29,7 +29,7 @@ describe("evaluateLimits", () => {
     expect(evaluateLimits({ kind: "tailor", ipCount: 30, globalCount: 0 }).ok).toBe(false);
   });
   it("limits constants match the spec", () => {
-    expect(LIMITS.generatePerIpPerDay).toBe(5);
+    expect(LIMITS.generatePerIpPerDay).toBe(15);
     expect(LIMITS.globalGeneratePerDay).toBe(150);
     expect(LIMITS.tailorPerIpPerDay).toBe(30);
     expect(LIMITS.jobBudgetUsd).toBe(0.6);

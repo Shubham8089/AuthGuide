@@ -21,7 +21,7 @@ export type TGuideDraft = z.infer<typeof GuideDraft>;
 
 /** All-unknown quick facts (used when the model omitted them). */
 export function emptyQuickFacts(): NonNullable<TGuide["quickFacts"]> {
-  return Object.fromEntries(QUICK_FACT_KEYS.map((k) => [k, { answer: "unknown", note: "Not verified", claimKeys: [], confidence: "unknown" }])) as NonNullable<TGuide["quickFacts"]>;
+  return Object.fromEntries(QUICK_FACT_KEYS.map((k) => [k, { answer: "unknown", note: "Not verified", claimKeys: [], confidence: "unknown" }])) as unknown as NonNullable<TGuide["quickFacts"]>;
 }
 
 /** Attach code-owned fields. Confidences are placeholders until verify/tailor recomputes them. */

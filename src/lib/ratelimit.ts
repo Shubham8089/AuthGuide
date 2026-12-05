@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 
 export const LIMITS = {
-  generatePerIpPerDay: 5,
+  generatePerIpPerDay: 15,
   globalGeneratePerDay: 150,
   tailorPerIpPerDay: 30,
   jobBudgetUsd: 0.6,
