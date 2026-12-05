@@ -149,7 +149,9 @@ export function claimBacksQuickFact(c: TClaim): boolean {
 
 /** Quick facts that deterministic page scans can back: fact key -> claim key (see detect.ts). */
 const DETECTED_FACTS = { selfServeSignup: "quickfacts.signup", freeTier: "quickfacts.free_tier", sandbox: "quickfacts.sandbox" } as const;
+const WEAK_FACTS: Record<string, string> = { selfServeSignup: "quickfacts.signup_weak", sandbox: "quickfacts.sandbox_weak" };
 export const NONE_FOUND_NOTE = "None found in docs";
+export const WEAK_NOTE = "Mentioned only; unclear";
 
 /**
  * Downgrade unsupported yes/no to unknown and compute per-fact confidence from cited claims. Never LLM-set. Idempotent.
@@ -172,7 +174,7 @@ export function applyQuickFactTrust<G extends { quickFacts?: TGuide["quickFacts"
     const cited = [...new Set(f.claimKeys)].filter((x) => byKey.has(x)).map((x) => byKey.get(x)!);
     f.claimKeys = cited.map((c) => c.key);
     if (f.answer !== "unknown" && !cited.some(claimBacksQuickFact)) { f.answer = "unknown"; f.note = "Not verified"; }
-    if (f.answer === "unknown" && cited.length === 0 && k in DETECTED_FACTS) f.note = NONE_FOUND_NOTE;
+    if (f.answer === "unknown" && cited.length === 0 && k in DETECTED_FACTS) f.note = WEAK_FACTS[k] && byKey.has(WEAK_FACTS[k]) ? WEAK_NOTE : NONE_FOUND_NOTE;
     f.confidence = f.answer === "unknown" ? "unknown" : guideConfidence(cited);
   }
   return guide;

@@ -10,6 +10,7 @@ import { fetchPages, persistSources } from "./fetch";
 import { classifyTier, normalizeUrl } from "./util";
 import { resolveApp } from "./resolve";
 import { runCommunity } from "./community";
+import { composioClaim } from "./composio";
 import { synthesize } from "./synthesize";
 import { persistResult, verifyAndScore } from "./verify";
 import type { Deps, FetchedSource } from "./types";
@@ -120,6 +121,14 @@ export async function runPipeline(jobId: string, query: string, opts: RunOptions
     } else {
       await ctx.emit("community", "Skipped community search to stay within the run budget");
       ctx.notFound.push("Community evidence skipped (run budget)");
+    }
+
+    // 5b. Composio managed-auth directory (third-party vendor page; adds alternatives.managed_oauth_composio only if listed)
+    if (ctx.budget.canStartOptional()) {
+      try {
+        const cz = await composioClaim(ctx, app);
+        if (cz) { await persistSources(ctx, app, [cz.source]); all = [...all, cz.source]; claims = [...claims, cz]; }
+      } catch { /* optional */ }
     }
 
     // 6. Synthesize

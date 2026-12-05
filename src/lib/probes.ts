@@ -10,7 +10,7 @@ const MAX_BODY = 64 * 1024;
 export interface ProbeResponse { status: number; headers: Record<string, string>; body: string }
 export type ProbeFn = (url: string) => Promise<ProbeResponse>;
 
-export type AuthorizeClass = "rejects unknown client" | "login/consent page" | "not found" | "blocked";
+export type AuthorizeClass = "rejects unknown client" | "login/consent page" | "not found" | "blocked" | "unclear";
 
 export interface ProbeOptions {
   fetchImpl?: typeof fetch;
@@ -53,25 +53,34 @@ export function makeProbeFn(opts: ProbeOptions = {}): ProbeFn {
 }
 
 // ---------- classification ----------
+const LOGIN_HOST = /(?:^|[./-])(?:login|signin|sign-in|auth|accounts?|sso|id|idp|identity|oauth2?|connect)(?:[./?#-]|$)/i;
 export function classifyAuthorize(r: ProbeResponse): AuthorizeClass {
   const loc = r.headers["location"] ?? "";
   const body = r.body.slice(0, 4000);
-  if (r.status === 429 || r.status === 403 || r.status === 503 || r.headers["cf-mitigated"] || /captcha|access denied|attention required/i.test(body.slice(0, 1500)) && r.status >= 400) return "blocked";
+  const ct = (r.headers["content-type"] ?? "").toLowerCase();
+  if (r.status >= 500 || r.status === 429 || r.status === 403 || r.headers["cf-mitigated"] || (/captcha|access denied|attention required/i.test(body.slice(0, 1500)) && r.status >= 400)) return "blocked";
   if (r.status >= 300 && r.status < 400) {
     if (/[?&#]error=/i.test(loc)) return "rejects unknown client";
-    return "login/consent page";
+    try { const u = new URL(loc, "https://x.invalid"); if (LOGIN_HOST.test(u.hostname) || LOGIN_HOST.test(u.pathname)) return "login/consent page"; } catch { /* unclear */ }
+    return "unclear";
   }
   if (r.status === 404 || r.status === 410) return "not found";
-  if (r.status === 400 || r.status === 401 || r.status === 422) return "rejects unknown client";
-  if (r.status >= 200 && r.status < 300) return /invalid[_ ]client|unauthorized[_ ]client|unknown client|client[_ ]id[^.]{0,30}(invalid|not found|unknown)/i.test(body) ? "rejects unknown client" : "login/consent page";
-  return "blocked";
+  if (r.status >= 400 && r.status < 500) return "rejects unknown client";
+  if (r.status >= 200 && r.status < 300) {
+    if (/invalid[_ ]client|unauthorized[_ ]client|unknown client|client[_ ]id[^.]{0,30}(invalid|not found|unknown)/i.test(body)) return "rejects unknown client";
+    return ct.includes("html") || /^\s*<(?:!doctype|html)/i.test(body) ? "login/consent page" : "unclear";
+  }
+  return "unclear";
 }
 
 interface Meta { issuer?: string; authorization_endpoint?: string; token_endpoint?: string; code_challenge_methods_supported?: string[]; scopes_supported?: string[] }
+/** Valid metadata: JSON object with issuer and (authorization_endpoint or token_endpoint). */
 function parseMeta(body: string): Meta | null {
   try {
     const j = JSON.parse(body) as Meta;
-    return j && typeof j === "object" && (j.authorization_endpoint || j.issuer || j.token_endpoint) ? j : null;
+    if (!j || typeof j !== "object" || Array.isArray(j)) return null;
+    const str = (v: unknown) => typeof v === "string" && v.trim() !== "";
+    return str(j.issuer) && (str(j.authorization_endpoint) || str(j.token_endpoint)) ? j : null;
   } catch { return null; }
 }
 
@@ -148,18 +157,16 @@ export async function runProbes(i: RunProbesInput): Promise<Observation[]> {
       if (!r) continue;
       const at = stamp();
       const m = r.status === 200 ? parseMeta(r.body) : null;
+      if (!m) continue; // no valid metadata: no claim
       let quote = observation(url, r);
-      if (m) {
+      {
         meta = m;
         const extra = [m.issuer && `issuer=${m.issuer}`, m.authorization_endpoint && `authorization_endpoint=${m.authorization_endpoint}`, m.code_challenge_methods_supported?.length && `code_challenge_methods_supported=${m.code_challenge_methods_supported.join(",")}`].filter(Boolean);
         if (extra.length) quote += `; ${trunc(extra.join("; "), 300)}`;
       }
-      const path = new URL(url).pathname;
       out.push({
         key, section: "registration", url, status: r.status, observedAt: at, kind: "metadata", quote,
-        statement: m ? `Tested ${isoDay(at)}: ${path} returned ${label} (HTTP ${r.status}).`
-          : r.status === 404 || r.status === 410 ? `Tested ${isoDay(at)}: ${path} not found (HTTP ${r.status}).`
-          : `Tested ${isoDay(at)}: ${path} returned no ${label} (HTTP ${r.status}).`,
+        statement: `Tested ${isoDay(at)}: ${label} found (HTTP ${r.status}).`,
       });
     }
   }
@@ -177,6 +184,7 @@ export async function runProbes(i: RunProbesInput): Promise<Observation[]> {
     if (r) {
       const at = stamp();
       const cls = classifyAuthorize(r);
+      if (cls === "unclear") return out; // ambiguous response: no claim
       out.push({
         key: "tested.authorize_endpoint", section: "registration", url: u.toString(), status: r.status, observedAt: at, kind: "authorize",
         quote: `${observation(u.toString(), r)}; classified: ${cls}`,
