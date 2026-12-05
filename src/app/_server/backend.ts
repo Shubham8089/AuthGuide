@@ -80,7 +80,7 @@ export async function tailor(slug: string, intake: TIntakeAnswers): Promise<{ gu
   return { guideId: row.id, url: `/g/${row.id}` };
 }
 
-export async function checkRate(kind: "generate" | "tailor", ip: string): Promise<boolean> {
+export async function checkRate(kind: "generate" | "tailor" | "feedback", ip: string): Promise<boolean> {
   return (await consumeRateLimit(ip, kind)).ok;
 }
 

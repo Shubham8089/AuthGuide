@@ -5,10 +5,11 @@ export const LIMITS = {
   generatePerIpPerDay: 15,
   globalGeneratePerDay: 150,
   tailorPerIpPerDay: 30,
+  feedbackPerIpPerDay: 60,
   jobBudgetUsd: 0.6,
 } as const;
 
-export type LimitKind = "generate" | "tailor";
+export type LimitKind = "generate" | "tailor" | "feedback";
 
 export function hashIp(ip: string, salt: string | undefined = process.env.RATE_LIMIT_SALT): string {
   if (!salt) throw new Error("RATE_LIMIT_SALT is not set");
@@ -30,6 +31,10 @@ export function clientIp(headers: { get(name: string): string | null }): string 
 /** Rows for tailor use a prefixed ip_hash so they don't count against global generations. */
 export const tailorKey = (ipHash: string) => `t:${ipHash}`;
 
+/** Non-generate kinds use a "t:" prefix so they never count toward global generations. */
+export const usageKey = (kind: LimitKind, h: string) =>
+  kind === "generate" ? h : kind === "feedback" ? tailorKey(`f:${h}`) : tailorKey(h);
+
 export interface LimitDecision {
   ok: boolean;
   reason: "ip" | "global" | null;
@@ -39,7 +44,8 @@ export interface LimitDecision {
 
 /** Pure decision: counts are the values BEFORE the pending action. */
 export function evaluateLimits(args: { kind: LimitKind; ipCount: number; globalCount: number }): LimitDecision {
-  const ipMax = args.kind === "generate" ? LIMITS.generatePerIpPerDay : LIMITS.tailorPerIpPerDay;
+  const ipMax =
+    args.kind === "generate" ? LIMITS.generatePerIpPerDay : args.kind === "feedback" ? LIMITS.feedbackPerIpPerDay : LIMITS.tailorPerIpPerDay;
   if (args.ipCount >= ipMax) {
     return {
       ok: false,
@@ -64,7 +70,7 @@ export async function checkRateLimit(ip: string, kind: LimitKind, now: Date = ne
   const db = await import("./db");
   const day = today(now);
   const h = hashIp(ip);
-  const key = kind === "tailor" ? tailorKey(h) : h;
+  const key = usageKey(kind, h);
   const [ipCount, globalCount] = await Promise.all([
     db.getUsage(day, key),
     kind === "generate" ? db.getGlobalGenerations(day) : Promise.resolve(0),
@@ -78,7 +84,7 @@ export async function consumeRateLimit(ip: string, kind: LimitKind, now: Date = 
   if (!decision.ok) return decision;
   const db = await import("./db");
   const h = hashIp(ip);
-  await db.bumpUsage(today(now), kind === "tailor" ? tailorKey(h) : h);
+  await db.bumpUsage(today(now), usageKey(kind, h));
   return decision;
 }
 

@@ -6,6 +6,7 @@ import { Markdown } from "./Markdown";
 import { Card, ConfidencePill, Section, SourceChip } from "./ui";
 import { VerdictCard } from "./VerdictCard";
 import { QuickFactsRow } from "./QuickFacts";
+import { Feedback } from "./Feedback";
 
 const OWNER: Record<string, string> = { developer: "You", agent: "Agent", provider: "Provider", both: "You + agent" };
 
@@ -47,10 +48,12 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
                 </div>
                 <div className="mt-2"><Markdown text={s.detail} /></div>
                 <div className="mt-2"><ClaimRefs keys={s.claimKeys} claims={claims} /></div>
+                <Feedback slug={appSlug} guideId={guideId} stepOrder={s.order} />
               </Card>
             </li>
           ))}
         </ol>
+        <Feedback slug={appSlug} guideId={guideId} label="Did this guide work overall?" />
       </Section>
 
       {(guide.scopes.recommended.length > 0 || guide.scopes.avoid.length > 0) && (
