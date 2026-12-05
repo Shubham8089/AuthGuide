@@ -106,6 +106,7 @@ Live generation takes 1 to 4 minutes. Limit: 15 per visitor per day.
 - Supabase Postgres (ap-south-1): apps, sources, claims, guides, jobs, feedback.
 - GitHub: source and the deploy trigger.
 - logo.dev: app logos as PNG.
+- Microsoft Clarity: privacy-masked session analytics, loaded after the page is ready.
 
 **App**
 - Next.js 15 and React 19, TypeScript: web app and API routes.
