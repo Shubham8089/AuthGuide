@@ -1132,5 +1132,5 @@ Read this first after a context reset. It overrides older sections where they co
 - **SEO:** metadata and canonical URLs, per-app and site share images (1200x630), favicon, sitemap, robots, manifest. Missing apps and guides return a real 404.
 - **Speed:** functions in `bom1` (`vercel.json`), ISR with `revalidate = 60`, React `cache` on reads, revalidation after generation, claim evidence mounted lazily. Guide HTML about 1.7 MB down to about 300 KB.
 - **Mobile:** equal-width quick-facts grid, compact Tailor pill, no horizontal overflow at 390 and 360, 44px tap targets.
-- **Library:** 10 guides: Attio, Jira, Calendly, Google Drive, LinkedIn, Microsoft Teams, Pactbase, Slack, Tray, Visual Studio.
+- **Library:** 9 guides: Attio, Jira, Calendly, Google Drive, LinkedIn, Pactbase, Slack, Tray, Visual Studio. Microsoft Teams was removed on request; recreate via the UI if needed.
 - **README:** rewritten as a founder release note (problem, who, how to use, trust, decisions, limitations).
