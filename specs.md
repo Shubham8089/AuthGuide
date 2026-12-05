@@ -803,7 +803,7 @@ Components: `SearchBox`, `AppCard`, `VerdictCard`, `GuideView`, `StepList`, `Cla
 2. **Hallucinated sources:** evidence URLs must be in the fetched set; quotes verified programmatically.
 3. **SSRF:** fetcher allows only `https:`; resolves DNS and rejects private, loopback, link-local,
    and metadata IP ranges; max 3 redirects re-checked each hop.
-4. **Rate limits:** per IP (hashed with a server salt) **5 generations/day**; global **150
+4. **Rate limits:** per IP (hashed with a server salt) **15 generations/day**; global **150
    generations/day**; tailor endpoint **30/day per IP**. Cache hits don't count.
 5. **Cost caps:** per-run LLM budget $0.60 (tracked from token usage), abort gracefully.
 6. **Secrets:** only in Vercel env vars / local `.env.local` (gitignored). Never logged. `.env.example` lists names only.
