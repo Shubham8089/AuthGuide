@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { listApps } from "./_server/backend";
 import { baseUrl } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = baseUrl();

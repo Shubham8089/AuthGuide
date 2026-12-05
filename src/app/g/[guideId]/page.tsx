@@ -10,7 +10,8 @@ import { AppLogo } from "@/components/AppLogo";
 import { SITE_NAME, clip, sentence } from "@/lib/site";
 import { getGuideById } from "../../_server/backend";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
+export async function generateStaticParams() { return []; }
 type P = { params: Promise<{ guideId: string }> };
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {

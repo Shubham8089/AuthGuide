@@ -10,7 +10,9 @@ import { AppLogo } from "@/components/AppLogo";
 import { SITE_NAME, clip, sentence } from "@/lib/site";
 import { getAppDetail } from "../../_server/backend";
 
-export const dynamic = "force-dynamic";
+// ISR: rendered on first request, then served from cache and refreshed at most every 60s (and on job completion).
+export const revalidate = 60;
+export async function generateStaticParams() { return []; }
 type P = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {

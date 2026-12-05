@@ -3,7 +3,7 @@ import type { TGuide, TFactBase } from "@/lib/schema";
 import { Drafts, type DraftType } from "./Drafts";
 import Link from "next/link";
 import { StepsFlow, OWNER_STYLE } from "./Flow";
-import { ClaimDetail, ClaimRefs, type ClaimMap } from "./ClaimRefs";
+import { ClaimRefs, ClaimsList, ClaimsProvider, type ClaimMap } from "./ClaimRefs";
 import { Markdown } from "./Markdown";
 import { Card, ConfidencePill, Section, SourceChip } from "./ui";
 import { VerdictCard } from "./VerdictCard";
@@ -27,6 +27,7 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
   const high = b && cited > 0 ? Math.round((b.high / cited) * 100) : null;
 
   return (
+    <ClaimsProvider claims={claims}>
     <div>
       <VerdictCard v={guide.verdict} claims={claims} />
       <QuickFactsRow facts={guide.quickFacts} />
@@ -57,7 +58,7 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
                   <span className="text-xs text-muted-foreground">{s.effort}{s.waitTime ? ` · wait ${s.waitTime}` : ""}</span>
                 </div>
                 <div className="mt-2"><Markdown text={s.detail} /></div>
-                <div className="mt-2"><ClaimRefs keys={s.claimKeys} claims={claims} /></div>
+                <div className="mt-2"><ClaimRefs keys={s.claimKeys} /></div>
               </Card>
             </li>
           ))}
@@ -76,7 +77,7 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
                 <li key={s.name}><span className="inline-flex items-center gap-1 text-xs font-medium" style={{ color: "var(--low-fg)" }}><Ban className="size-3" aria-hidden />Avoid</span> <code className="rounded border border-border bg-secondary px-1 py-0.5 font-mono text-xs">{s.name}</code> <span className="text-muted-foreground">{s.why}</span></li>
               ))}
             </ul>
-            <div className="mt-2"><ClaimRefs keys={guide.scopes.claimKeys} claims={claims} /></div>
+            <div className="mt-2"><ClaimRefs keys={guide.scopes.claimKeys} /></div>
           </Card>
         </CollapsibleSection>
       )}
@@ -85,7 +86,7 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
         <CollapsibleSection title="Requirements" count={guide.requirements.length}>
           <ul className="space-y-2">
             {guide.requirements.map((r, i) => (
-              <li key={i} className="text-sm"><div>{r.item}</div><div className="mt-1"><ClaimRefs keys={r.claimKeys} claims={claims} /></div></li>
+              <li key={i} className="text-sm"><div>{r.item}</div><div className="mt-1"><ClaimRefs keys={r.claimKeys} /></div></li>
             ))}
           </ul>
         </CollapsibleSection>
@@ -98,7 +99,7 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
               <Card key={i} className="scroll-mt-4"><span id={`blocker-${i}`} />
                 <h3 className="font-medium">{b.blocker}</h3>
                 <p className="mt-1 text-sm">{b.howToHandle}</p>
-                <div className="mt-2"><ClaimRefs keys={b.claimKeys} claims={claims} /></div>
+                <div className="mt-2"><ClaimRefs keys={b.claimKeys} /></div>
               </Card>
             ))}
           </div>
@@ -120,7 +121,7 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
                 {a.tradeoffs.length > 0 && (
                   <ul className="mt-2 list-disc pl-5 text-sm text-muted-foreground">{a.tradeoffs.map((t, j) => <li key={j}>{t}</li>)}</ul>
                 )}
-                <div className="mt-2"><ClaimRefs keys={a.claimKeys} claims={claims} /></div>
+                <div className="mt-2"><ClaimRefs keys={a.claimKeys} /></div>
               </Card>
             ))}
           </div>
@@ -161,13 +162,9 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
       </Section>
 
       {factBase && (
-        <CollapsibleSection title="Claims and sources" id="claims" count={factBase.claims.length}>
+        <CollapsibleSection title="Claims and sources" id="claims" lazy hashPrefix="claim-" count={factBase.claims.length}>
           <div className="rounded-lg border border-border bg-muted/40 p-4">
-            <div className="space-y-2">
-              {factBase.claims.map((c) => (
-                <div key={c.key} id={`claim-${c.key}`} className="scroll-mt-4"><div className="mb-1 text-xs text-muted-foreground">{c.section} · {c.key}</div><ClaimDetail claim={c} /></div>
-              ))}
-            </div>
+            <ClaimsList />
             <h3 className="mb-2 mt-4 text-sm font-medium">Sources</h3>
             <div className="flex flex-wrap gap-2">{factBase.sourcesUsed.map((s) => <SourceChip key={s.url} url={s.url} tier={s.tier} />)}</div>
             {factBase.notFound.length > 0 && (
@@ -184,5 +181,6 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
         {" "}· sources, quote checks and how confidence is scored.
       </p>
     </div>
+    </ClaimsProvider>
   );
 }

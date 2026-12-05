@@ -1,3 +1,5 @@
+"use client";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import type { TClaim } from "@/lib/schema";
 import { AlertTriangle, BadgeCheck, ChevronRight } from "lucide-react";
 import { ConfidencePill, SourceChip, TestedBadge, lowest, type Conf } from "./ui";
@@ -42,13 +44,33 @@ export function ClaimDetail({ claim }: { claim: TClaim }) {
   );
 }
 
-// Confidence pill + expandable evidence for the claims backing a guide line.
-export function ClaimRefs({ keys, claims }: { keys: string[]; claims: ClaimMap }) {
+// The claim map crosses the server/client boundary ONCE (here) instead of once per ClaimRefs usage.
+const ClaimsContext = createContext<ClaimMap>({});
+export function ClaimsProvider({ claims, children }: { claims: ClaimMap; children: ReactNode }) {
+  return <ClaimsContext.Provider value={claims}>{children}</ClaimsContext.Provider>;
+}
+
+/** "Claims and sources" list. Rendered from context so the claims are not serialized a second time. */
+export function ClaimsList() {
+  const claims = useContext(ClaimsContext);
+  return (
+    <div className="space-y-2">
+      {Object.values(claims).map((c) => (
+        <div key={c.key} id={`claim-${c.key}`} className="scroll-mt-4"><div className="mb-1 text-xs text-muted-foreground">{c.section} · {c.key}</div><ClaimDetail claim={c} /></div>
+      ))}
+    </div>
+  );
+}
+
+// Confidence pill + expandable evidence for the claims backing a guide line. Evidence mounts on first open.
+export function ClaimRefs({ keys }: { keys: string[] }) {
+  const claims = useContext(ClaimsContext);
+  const [opened, setOpened] = useState(false);
   const found = keys.map((k) => claims[k]).filter(Boolean);
   if (!found.length) return <span className="text-xs text-muted-foreground">Advice</span>;
   const level = lowest(found.map((c) => c.confidence as Conf));
   return (
-    <details className="group inline-block max-w-full align-top">
+    <details className="group inline-block max-w-full align-top" onToggle={(e) => { if (e.currentTarget.open) setOpened(true); }}>
       <summary className="inline-flex flex-wrap items-center gap-1.5 max-sm:min-h-11">
         <ConfidencePill level={level} />
         {found.some((c) => c.conflict) && <AlertTriangle className="size-3.5" aria-label="Conflict" style={{ color: "var(--low-fg)" }} />}
@@ -57,9 +79,11 @@ export function ClaimRefs({ keys, claims }: { keys: string[]; claims: ClaimMap }
           {found.length} claim{found.length > 1 ? "s" : ""}<ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden />
         </span>
       </summary>
-      <div className="mt-2 w-full min-w-0 space-y-2 sm:min-w-[28rem]">
-        {found.map((c) => <ClaimDetail key={c.key} claim={c} />)}
-      </div>
+      {opened && (
+        <div className="mt-2 w-full min-w-0 space-y-2 sm:min-w-[28rem]">
+          {found.map((c) => <ClaimDetail key={c.key} claim={c} />)}
+        </div>
+      )}
     </details>
   );
 }

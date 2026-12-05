@@ -74,8 +74,8 @@ export function Library({ apps }: { apps: AppCardData[] }) {
       <section className="border-t border-border pt-8">
         <h2 className="text-lg font-semibold tracking-tight">All guides<span className="ml-2 text-sm font-normal text-muted-foreground">{matches.length}</span></h2>
         {apps.length === 0 && <p className="mt-4 text-sm text-muted-foreground">No guides yet. Search for an app above to research the first one.</p>}
-        <div className="mt-4 flex flex-wrap gap-3">
-          {matches.map((a) => <div key={a.slug} className="grow basis-full sm:basis-[calc(50%-0.375rem)] lg:basis-[calc(33.333%-0.5rem)]"><AppCard app={a} /></div>)}
+        <div className="mt-4 grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {matches.map((a) => <AppCard key={a.slug} app={a} />)}
         </div>
       </section>
     </div>

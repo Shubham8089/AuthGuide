@@ -29,7 +29,7 @@ export function VerdictCard({ v, claims }: { v: TGuide["verdict"]; claims: Claim
         ))}
       </dl>
       <p className="mt-4 rounded-md bg-muted px-3 py-2.5 text-sm"><span className="font-medium">Do this: </span>{plain(v.recommendation)}</p>
-      <div className="mt-3"><ClaimRefs keys={v.claimKeys} claims={claims} /></div>
+      <div className="mt-3"><ClaimRefs keys={v.claimKeys} /></div>
     </Card>
     <PaidRequirements claims={claims} />
     </>

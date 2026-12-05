@@ -175,6 +175,7 @@ tailor 95 s, drafts 60 s.
 - **Anthropic Claude** — Haiku 5.5 for extraction, Sonnet 5.5 for synthesis and tailoring.
 - **Brave Search API** for discovery (official docs and community `site:` queries).
 - **Zod** schemas shared across pipeline, API and UI.
+- **Speed**: `vercel.json` pins functions to `bom1` (Mumbai) next to the Supabase project (ap-south-1). Home, `/apps/[slug]`, intake, `/g/[guideId]` and the sitemap are ISR (`revalidate = 60`), and a finished generation job calls `revalidatePath` so new apps show up at once. Claim evidence is rendered once and mounted lazily, which keeps guide HTML small.
 
 ---
 

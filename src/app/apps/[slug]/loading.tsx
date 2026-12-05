@@ -4,6 +4,7 @@ const bar = "animate-pulse rounded-md bg-muted";
 export default function Loading() {
   return (
     <div aria-busy="true" aria-label="Loading guide">
+      <div aria-hidden className="fixed inset-x-0 top-0 z-50 h-0.5 origin-left animate-pulse bg-foreground/60" />
       <div className="mb-8 flex items-start gap-4">
         <div className={`${bar} size-[52px]`} />
         <div className="flex-1 space-y-2.5 pt-1"><div className={`${bar} h-6 w-48`} /><div className={`${bar} h-4 w-64 max-w-full`} /></div>

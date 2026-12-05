@@ -3,18 +3,31 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
-/** Section that is closed by default everywhere. Opens itself when the URL hash targets something inside. */
-export function CollapsibleSection({ title, count, children, id }: { title: string; count?: number; children: ReactNode; id?: string }) {
+/**
+ * Section that is closed by default everywhere. Opens itself when the URL hash targets something inside.
+ * `lazy` skips rendering the children until the first open (keeps heavy sections out of the initial HTML);
+ * pair it with `hashPrefix` so a hash like #claim-x still opens the section.
+ */
+export function CollapsibleSection({ title, count, children, id, lazy, hashPrefix }: { title: string; count?: number; children: ReactNode; id?: string; lazy?: boolean; hashPrefix?: string }) {
   const ref = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
+  const seen = useRef(false);
+  if (open) seen.current = true;
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const openForHash = () => {
       const h = decodeURIComponent(window.location.hash.slice(1));
-      if (h && (el.id === h || el.querySelector(`[id="${CSS.escape(h)}"]`))) {
+      if (h && (el.id === h || (hashPrefix && h.startsWith(hashPrefix)) || el.querySelector(`[id="${CSS.escape(h)}"]`))) {
         setOpen(true);
-        requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(h)?.scrollIntoView({ block: "center" })));
+        // Lazy sections mount after the open commit: poll a few frames until the target exists.
+        let tries = 0;
+        const go = () => {
+          const t = document.getElementById(h);
+          if (t) t.scrollIntoView({ block: "center" });
+          else if (tries++ < 30) requestAnimationFrame(go);
+        };
+        requestAnimationFrame(() => requestAnimationFrame(go));
       }
     };
     openForHash();
@@ -26,7 +39,7 @@ export function CollapsibleSection({ title, count, children, id }: { title: stri
     window.addEventListener("hashchange", openForHash);
     document.addEventListener("click", onClick);
     return () => { window.removeEventListener("hashchange", openForHash); document.removeEventListener("click", onClick); };
-  }, []);
+  }, [hashPrefix]);
   return (
     <section id={id} ref={ref} className="mt-6 md:mt-10">
       <Collapsible open={open} onOpenChange={setOpen} className="group">
@@ -35,7 +48,7 @@ export function CollapsibleSection({ title, count, children, id }: { title: stri
           <ChevronDown aria-hidden className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
         </CollapsibleTrigger>
         {/* forceMount keeps hash targets in the DOM while closed */}
-        <CollapsibleContent forceMount className="data-[state=closed]:hidden">{children}</CollapsibleContent>
+        <CollapsibleContent forceMount className="data-[state=closed]:hidden">{(!lazy || seen.current) && children}</CollapsibleContent>
       </Collapsible>
     </section>
   );

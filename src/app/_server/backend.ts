@@ -1,4 +1,6 @@
 // Adapter between routes/pages and the shared libs (db, ratelimit, pipeline).
+import { cache } from "react";
+import { revalidatePath } from "next/cache";
 import type { TGuide, TFactBase } from "@/lib/schema";
 import type { TIntakeAnswers, TIntakeQuestion } from "@/components/intake-schema";
 import * as db from "@/lib/db";
@@ -32,19 +34,33 @@ function detail(a: db.AppRow): AppDetail["app"] {
   return { ...summary(a), website: a.website, docs_root: a.docs_root, last_researched_at: a.last_researched_at, status: a.status };
 }
 
-export async function listApps(q?: string): Promise<AppSummary[]> {
+// React cache(): generateMetadata + page (and layout siblings) share one read per request.
+export const listApps = cache(async (q?: string): Promise<AppSummary[]> => {
   return (await db.listApps(q)).map(summary);
-}
+});
 
-export async function getAppDetail(slug: string): Promise<AppDetail | null> {
+export const getAppDetail = cache(async (slug: string): Promise<AppDetail | null> => {
   const a = await db.getAppBySlug(slug);
   if (!a || a.status !== "ready") return null;
   return { app: detail(a), factBase: a.fact_base, defaultGuide: a.default_guide, followupQuestions: (a.followup_questions ?? []) as TIntakeQuestion[] };
-}
+});
 
-export async function getGuideById(id: string): Promise<{ guide: TGuide; app: AppDetail["app"]; factBase: TFactBase | null } | null> {
+export const getGuideById = cache(async (id: string): Promise<{ guide: TGuide; app: AppDetail["app"]; factBase: TFactBase | null } | null> => {
   const r = await db.getGuide(id);
   return r ? { guide: r.guide.guide, app: detail(r.app), factBase: r.app.fact_base } : null;
+});
+
+/** Pages are ISR (60s). When a job finishes, refresh the pages that show the new app right away. Never throws. */
+async function refreshAfterJob(jobId: string): Promise<void> {
+  try {
+    const v = await getJobView(jobId);
+    if (v?.status !== "done") return;
+    revalidatePath("/");
+    revalidatePath("/sitemap.xml");
+    if (v.appSlug) { revalidatePath(`/apps/${v.appSlug}`); revalidatePath(`/apps/${v.appSlug}/intake`); }
+  } catch (e) {
+    console.warn("revalidate after job failed", e instanceof Error ? e.message : e);
+  }
 }
 
 export async function startGenerate(
@@ -59,7 +75,7 @@ export async function startGenerate(
   const website = opts.website ?? null;
   // No schema change: the website rides along in jobs.query as "name | website".
   const job = await db.createJob(website ? `${q} | ${website.replace(/^https:\/\//, "")}` : q);
-  return { jobId: job.id, run: () => runPipeline(job.id, q, { website }) };
+  return { jobId: job.id, run: async () => { await runPipeline(job.id, q, { website }); await refreshAfterJob(job.id); } };
 }
 
 export async function getJobView(id: string, after = 0): Promise<JobView | null> {

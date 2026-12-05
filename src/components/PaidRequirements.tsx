@@ -15,7 +15,7 @@ export function PaidRequirements({ claims }: { claims: ClaimMap }) {
         {accepted.map((c) => (
           <li key={c.key} className="text-sm">
             <div>{c.statement}</div>
-            <div className="mt-1"><ClaimRefs keys={[c.key]} claims={claims} /></div>
+            <div className="mt-1"><ClaimRefs keys={[c.key]} /></div>
           </li>
         ))}
       </ul>

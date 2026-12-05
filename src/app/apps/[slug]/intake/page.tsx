@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { IntakeForm } from "@/components/IntakeForm";
 import { getAppDetail } from "../../../_server/backend";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
+export async function generateStaticParams() { return []; }
 
 export default async function IntakePage({ params }: { params: Promise<{ slug: string }> }) {
   const d = await getAppDetail((await params).slug);
