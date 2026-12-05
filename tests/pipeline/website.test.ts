@@ -86,7 +86,7 @@ describe("website mode", () => {
     });
     const app: AppInfo = { id: "i", slug: "pactbase", name: "Pactbase", website: "https://pactbase.in", docsRoot: null, category: null, summary: "", officialDomains: ["pactbase.in"], communityDomain: null, userWebsite: true };
     const urls = await discoverUrls(new RunContext("j", deps), app);
-    expect(urls).toEqual(expect.arrayContaining(["https://docs.pactbase.in", "https://docs.pactbase.in/authentication", "https://docs.pactbase.in/api-keys", "https://docs.pactbase.in/keys"]));
+    expect(urls).toEqual(expect.arrayContaining(["https://docs.pactbase.in/", "https://docs.pactbase.in/authentication", "https://docs.pactbase.in/api-keys", "https://docs.pactbase.in/keys"]));
     expect(app.docsRoot).toBe("https://docs.pactbase.in");
     expect(queries).toEqual(expect.arrayContaining(["site:pactbase.in oauth", "site:docs.pactbase.in api key", "site:docs.pactbase.in authentication", "site:pactbase.in developer"]));
   });
