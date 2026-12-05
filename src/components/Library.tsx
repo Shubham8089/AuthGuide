@@ -1,8 +1,10 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Search } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import Link from "next/link";
+import { ArrowRight, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { GuideMockup } from "./GuideMockup";
 import { AppCard, type AppCardData } from "./AppCard";
 import { NotInLibrary } from "./NotInLibrary";
 
@@ -27,31 +29,54 @@ export function Library({ apps }: { apps: AppCardData[] }) {
     }
   }
 
+  const EXAMPLES = ["Google Drive", "Slack", "Jira"];
+
   return (
     <div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (matches.length === 1) router.push(`/apps/${matches[0].slug}`);
-        }}
-      >
-        <label htmlFor="q" className="sr-only">App name or website</label>
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input
-            id="q" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
-            placeholder="Search apps, or enter a name or site"
-            className="h-11 pl-10 shadow-xs"
-          />
+      <section className="grid items-center gap-10 pb-10 pt-2 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-12 lg:pb-12">
+        <div>
+          <h1 className="text-4xl font-semibold leading-[1.03] tracking-[-0.035em] sm:text-5xl">Efficient way to build OAuth</h1>
+          <p className="mt-4 max-w-[30rem] text-base text-muted-foreground sm:text-[17px] sm:leading-relaxed">Get the shortest path to a working setup: exact steps, hidden blockers and faster alternatives.</p>
+          <form
+            className="mt-7 max-w-[32rem]"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (matches.length === 1) router.push(`/apps/${matches[0].slug}`);
+            }}
+          >
+            <label htmlFor="q" className="sr-only">App name or website</label>
+            <div className="flex items-center gap-2 rounded-lg border border-input bg-background py-1.5 pl-3.5 pr-1.5 shadow-xs">
+              <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <input
+                id="q" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
+                placeholder="Search an app, e.g. Google Drive, Slack, Jira"
+                className="h-9 min-w-0 flex-1 truncate bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+              />
+              <Button type="submit" className="h-9 px-3.5">Find guide<ArrowRight aria-hidden /></Button>
+            </div>
+          </form>
+          <div className="mt-3.5 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
+            Try:
+            {EXAMPLES.map((name) => {
+              const hit = apps.find((a) => a.name.toLowerCase() === name.toLowerCase());
+              const cls = "rounded-md border border-border bg-background px-2.5 py-0.5 text-[13px] text-foreground transition-colors hover:bg-muted";
+              return hit
+                ? <Link key={name} href={`/apps/${hit.slug}`} className={cls}>{name}</Link>
+                : <button key={name} type="button" onClick={() => setQ(name)} className={cls}>{name}</button>;
+            })}
+          </div>
+          {error && <p role="alert" className="mt-2 text-sm" style={{ color: "var(--low-fg)" }}>{error}</p>}
+          {n.length >= 2 && matches.length === 0 && <div className="max-w-[32rem]"><NotInLibrary query={q.trim()} busy={busy} onGenerate={generate} /></div>}
         </div>
-      </form>
-      {error && <p role="alert" className="mt-2 text-sm" style={{ color: "var(--low-fg)" }}>{error}</p>}
+        <GuideMockup />
+      </section>
 
-      {n.length >= 2 && matches.length === 0 && <NotInLibrary query={q.trim()} busy={busy} onGenerate={generate} />}
-
-      <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {matches.map((a) => <AppCard key={a.slug} app={a} />)}
-      </div>
+      <section className="border-t border-border pt-8">
+        <h2 className="text-lg font-semibold tracking-tight">Browse all apps</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {matches.map((a) => <AppCard key={a.slug} app={a} />)}
+        </div>
+      </section>
     </div>
   );
 }
