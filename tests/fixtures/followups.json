@@ -1,0 +1,5 @@
+[
+  { "id": "sdk", "question": "Will you use the REST API only, or also the App SDK?", "type": "single",
+    "options": [{ "value": "rest_only", "label": "REST API only" }, { "value": "sdk", "label": "Also the App SDK", "description": "Adds code review when publishing" }],
+    "why": "The App SDK adds a code review when publishing." }
+]

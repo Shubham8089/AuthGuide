@@ -1,0 +1,55 @@
+{
+  "appSlug": "attio",
+  "intake": null,
+  "verdict": {
+    "difficulty": "easy",
+    "headline": "Easy: no review needed for up to 25 workspaces",
+    "buildEffort": "1-3 days",
+    "approvalWait": "None (up to 1 week if you publish)",
+    "costSummary": "Free",
+    "recommendation": "Use OAuth in unpublished mode now; submit for App Store review before customer number 25.",
+    "confidence": "high",
+    "claimKeys": ["limits.unpublished_install_cap", "review.required_for_public", "timeline.review_target"]
+  },
+  "whatChangesThis": [
+    "If you go public, Attio review applies (Attio states it aims for 1 week).",
+    "If you need per-user tokens, webhooks will not work (workspace-level only)."
+  ],
+  "steps": [
+    { "order": 1, "title": "Create the app in the developer console", "detail": "Open the developer console, create a **New app**, enable OAuth and add redirect URIs.", "owner": "developer", "effort": "15 min", "waitTime": null, "claimKeys": ["registration.console"] },
+    { "order": 2, "title": "Draft scope justification and listing copy", "detail": "The agent drafts text you paste into the console.", "owner": "agent", "effort": "5 min", "waitTime": null, "claimKeys": ["requirements.listing"] },
+    { "order": 3, "title": "Submit for review (only when publishing)", "detail": "Click **Publish app** in the console.", "owner": "provider", "effort": "10 min", "waitTime": "up to 1 week", "claimKeys": ["review.required_for_public", "timeline.review_target"] }
+  ],
+  "scopes": {
+    "recommended": [
+      { "name": "record_permission:read", "why": "Read records you display", "tier": null },
+      { "name": "object_configuration:read", "why": "Discover custom attributes", "tier": null }
+    ],
+    "avoid": [{ "name": "user_management:read-write", "why": "Not needed and raises review scrutiny" }],
+    "claimKeys": []
+  },
+  "requirements": [
+    { "item": "Submission video showing install, auth and core features", "claimKeys": ["requirements.listing"] },
+    { "item": "HTTPS links that return 200, plus a Terms of Service link", "claimKeys": ["requirements.listing"] }
+  ],
+  "blockers": [
+    { "blocker": "Webhooks need a workspace-level token", "howToHandle": "Use workspace-level tokens, or poll when acting per user.", "claimKeys": ["gotchas.webhooks_workspace_level"] }
+  ],
+  "alternatives": [
+    { "kind": "api_key", "title": "Use an API key", "whenItFits": "Single workspace you own.", "tradeoffs": ["Not suitable for other customers", "No per-user consent"], "setupTime": "5 min", "confidence": "high", "claimKeys": ["alternatives.api_key"] },
+    { "kind": "private_or_unpublished", "title": "Unpublished OAuth app", "whenItFits": "Up to 25 named customers.", "tradeoffs": ["Users see an unreviewed warning", "25 workspace cap"], "setupTime": "1 day", "confidence": "high", "claimKeys": ["limits.unpublished_install_cap"] }
+  ],
+  "agentHelp": {
+    "agentCanDo": [
+      { "task": "Draft the scope justification", "artifactId": "scope_justification" },
+      { "task": "Build a pre-submission checklist", "artifactId": "precheck" }
+    ],
+    "youMustDo": ["Create the app in the developer console", "Record the submission video", "Click Publish app"]
+  },
+  "artifacts": [
+    { "id": "scope_justification", "title": "Scope justification", "contentMd": "We request **record_permission:read** to display CRM records the user selected.\n\n- Read only\n- No data is used for training" },
+    { "id": "precheck", "title": "Pre-submission checklist", "contentMd": "- [ ] App name does not contain \"Attio\"\n- [ ] All links are HTTPS and return 200\n- [ ] Submission video recorded" }
+  ],
+  "unknowns": ["Refresh token lifetime and rotation", "Typical rejection reasons from App Store review"],
+  "generatedAt": "2026-12-04T10:05:00.000Z"
+}

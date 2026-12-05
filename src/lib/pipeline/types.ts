@@ -1,0 +1,124 @@
+// Shared types for the research pipeline. Dependencies on Agent A's modules are injected (Deps)
+// so every step can be unit-tested with fakes; defaultDeps() lazily loads the real modules.
+import { z } from "zod";
+import { ClaimSection, ClaimType } from "../schema";
+import type { TClaim, TFactBase, TGuide } from "../schema";
+
+type Confidence = TClaim["confidence"];
+type SourceTier = TClaim["evidence"][number]["sourceTier"];
+
+// ---- Intake (specs §11). Mirrors the schema in the spec; kept here because schema.ts is not ours. ----
+export const IntakeQuestion = z.object({
+  id: z.string(),
+  question: z.string(),
+  type: z.enum(["single", "multi"]),
+  options: z.array(z.object({ value: z.string(), label: z.string(), description: z.string().optional() })),
+  why: z.string(),
+});
+export const IntakeAnswers = z.record(z.string(), z.union([z.string(), z.array(z.string())]));
+export type TIntakeQuestion = z.infer<typeof IntakeQuestion>;
+export type TIntakeAnswers = z.infer<typeof IntakeAnswers>;
+
+// ---- Extractor output ----
+export const CandidateClaim = z.object({
+  key: z.string(),
+  section: ClaimSection,
+  statement: z.string(),
+  claimType: ClaimType,
+  quote: z.string().nullable(),
+  stance: z.enum(["supports", "contradicts"]).default("supports"),
+});
+export const ExtractOutput = z.object({ claims: z.array(CandidateClaim) });
+export type TCandidateClaim = z.infer<typeof CandidateClaim>;
+
+// ---- Domain objects ----
+export interface AppInfo {
+  id: string;
+  slug: string;
+  name: string;
+  website: string | null;
+  docsRoot: string | null;
+  category: string | null;
+  summary: string;
+  /** Registrable domains (or hosts) that count as official sources, e.g. ["developers.google.com"]. */
+  officialDomains: string[];
+  /** Provider-run community host, e.g. "community.atlassian.com". */
+  communityDomain: string | null;
+}
+
+export interface FetchedSource {
+  url: string; // the URL we requested; evidence must reference exactly this
+  title: string | null;
+  tier: SourceTier;
+  site: string;
+  publishedAt: string | null;
+  contentMd: string;
+  status: number;
+}
+
+export interface ExtractedClaim {
+  claim: TCandidateClaim;
+  source: FetchedSource;
+}
+
+// ---- Injected dependencies ----
+export interface LlmCall {
+  model: "extract" | "synth";
+  system: string;
+  user: string;
+  schema: z.ZodType<any>;
+  maxTokens: number;
+  jobId?: string;
+}
+export type CallJSON = <T>(opts: Omit<LlmCall, "schema"> & { schema: z.ZodType<T> }) => Promise<{ data: T; costUsd: number }>;
+export type BraveSearch = (q: string, count?: number) => Promise<{ title: string; url: string; description: string; age?: string }[]>;
+export type SafeFetch = (url: string) => Promise<{
+  url: string; status: number; contentMd: string; title: string | null; publishedAt: string | null;
+}>;
+export type VerifyQuote = (quote: string, sourceText: string) => boolean;
+export type ScoreClaim = (claim: Omit<TClaim, "confidence" | "confidenceReasons">) => {
+  confidence: Confidence; reasons: string[]; conflict: boolean;
+};
+
+/** Row-ish shape of `apps` as returned by db.getAppBySlug (snake_case columns, jsonb parsed). */
+export interface AppRecord {
+  id: string;
+  slug: string;
+  name: string;
+  website?: string | null;
+  docs_root?: string | null;
+  category?: string | null;
+  summary?: string | null;
+  status: string;
+  fact_base?: TFactBase | null;
+  default_guide?: TGuide | null;
+  followup_questions?: TIntakeQuestion[] | null;
+  last_researched_at?: string | null;
+}
+
+export interface SourceRow {
+  url: string; title: string | null; tier: SourceTier; site: string;
+  published_at: string | null; content_md: string; content_hash: string; http_status: number;
+}
+
+export interface Store {
+  getAppBySlug(slug: string): Promise<AppRecord | null>;
+  upsertApp(patch: Record<string, unknown> & { slug: string }): Promise<{ id: string; slug: string }>;
+  insertSources(appId: string, rows: SourceRow[]): Promise<void>;
+  replaceClaims(appId: string, claims: TClaim[]): Promise<void>;
+  addJobEvent(jobId: string, step: string, message: string, data?: unknown): Promise<void>;
+  updateJob(jobId: string, patch: Record<string, unknown>): Promise<void>;
+}
+
+export interface Deps {
+  callJSON: CallJSON;
+  braveSearch: BraveSearch;
+  safeFetch: SafeFetch;
+  verifyQuote: VerifyQuote;
+  scoreClaim: ScoreClaim;
+  store: Store;
+  sleep: (ms: number) => Promise<void>;
+  now: () => number;
+}
+
+export type Step = "resolve" | "discover" | "fetch" | "extract" | "community" | "synthesize" | "verify" | "done" | "error";

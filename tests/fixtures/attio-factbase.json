@@ -1,0 +1,103 @@
+{
+  "app": { "slug": "attio", "name": "Attio", "website": "https://attio.com", "docsRoot": "https://docs.attio.com", "category": "CRM", "summary": "Modern CRM with a REST API and an app platform." },
+  "authMethods": ["oauth2", "api_key"],
+  "claims": [
+    {
+      "key": "auth_methods.oauth_and_keys", "section": "auth_methods",
+      "statement": "Attio supports OAuth 2.0 (Authorization Code grant) and API keys for single-workspace use.",
+      "claimType": "hard_fact", "confidence": "high",
+      "confidenceReasons": ["Official doc quote verified (docs.attio.com/rest-api/guides/authentication)", "No conflicting sources"],
+      "evidence": [{ "sourceUrl": "https://docs.attio.com/rest-api/guides/authentication", "sourceTier": "official", "quote": "Attio supports OAuth 2.0 using the Authorization Code grant", "quoteVerified": true, "stance": "supports", "sourceDate": null }],
+      "conflict": false, "tested": false
+    },
+    {
+      "key": "limits.unpublished_install_cap", "section": "limits",
+      "statement": "An unpublished Attio app can be installed in up to 25 workspaces without Attio review; users see an \"unreviewed\" warning.",
+      "claimType": "hard_fact", "confidence": "high",
+      "confidenceReasons": ["Official doc quote verified (docs.attio.com/share/private-invites)", "No conflicting sources"],
+      "evidence": [
+        { "sourceUrl": "https://docs.attio.com/share/private-invites", "sourceTier": "official", "quote": "Unpublished apps can be installed in up to 25 workspaces", "quoteVerified": true, "stance": "supports", "sourceDate": null },
+        { "sourceUrl": "https://docs.attio.com/share/the-publication-lifecycle", "sourceTier": "official", "quote": "users will see a warning that the app is unreviewed", "quoteVerified": true, "stance": "supports", "sourceDate": null }
+      ],
+      "conflict": false, "tested": false
+    },
+    {
+      "key": "review.required_for_public", "section": "review",
+      "statement": "Publishing to the Attio App Store requires Attio review, submitted via the Publish app button in the developer console.",
+      "claimType": "hard_fact", "confidence": "high",
+      "confidenceReasons": ["Official doc quote verified (docs.attio.com/share/publishing-to-the-app-store)"],
+      "evidence": [{ "sourceUrl": "https://docs.attio.com/share/publishing-to-the-app-store", "sourceTier": "official", "quote": "All apps must be reviewed before being published", "quoteVerified": true, "stance": "supports", "sourceDate": null }],
+      "conflict": false, "tested": false
+    },
+    {
+      "key": "timeline.review_target", "section": "timeline",
+      "statement": "Attio states it aims to complete all reviews within 1 week.",
+      "claimType": "estimate", "confidence": "high",
+      "confidenceReasons": ["Official source states the number as a target (docs.attio.com)", "Estimate wording attributed to Attio"],
+      "evidence": [{ "sourceUrl": "https://docs.attio.com/share/publishing-to-the-app-store", "sourceTier": "official", "quote": "We aim to complete all reviews within 1 week", "quoteVerified": true, "stance": "supports", "sourceDate": null }],
+      "conflict": false, "tested": false
+    },
+    {
+      "key": "requirements.listing", "section": "requirements",
+      "statement": "Listings need three text sections of 100-3,000 characters, a submission video, HTTPS links returning 200, a ToS link, and no \"Attio\" in the app name.",
+      "claimType": "hard_fact", "confidence": "medium",
+      "confidenceReasons": ["Official evidence exists but one quote was a paraphrase"],
+      "evidence": [{ "sourceUrl": "https://docs.attio.com/share/app-listings", "sourceTier": "official", "quote": "Must not contain Attio in the app name", "quoteVerified": false, "stance": "supports", "sourceDate": null }],
+      "conflict": false, "tested": false
+    },
+    {
+      "key": "gotchas.webhooks_workspace_level", "section": "gotchas",
+      "statement": "Webhook endpoints are workspace-level only, so per-user tokens cannot receive webhooks.",
+      "claimType": "hard_fact", "confidence": "high",
+      "confidenceReasons": ["Official doc quote verified (docs.attio.com/rest-api/guides/authentication)"],
+      "evidence": [{ "sourceUrl": "https://docs.attio.com/rest-api/guides/authentication", "sourceTier": "official", "quote": "Webhook endpoints are workspace-level only", "quoteVerified": true, "stance": "supports", "sourceDate": null }],
+      "conflict": false, "tested": false
+    },
+    {
+      "key": "limits.rate_limits", "section": "limits",
+      "statement": "Rate limits are 100 read requests/s and 25 write requests/s.",
+      "claimType": "hard_fact", "confidence": "medium",
+      "confidenceReasons": ["Official evidence, quote not verbatim; also one community post reports different numbers"],
+      "evidence": [
+        { "sourceUrl": "https://docs.attio.com/rest-api/guides/rate-limiting", "sourceTier": "official", "quote": "100 requests per second for read", "quoteVerified": true, "stance": "supports", "sourceDate": null },
+        { "sourceUrl": "https://stackoverflow.com/questions/attio-rate-limit", "sourceTier": "dev_community", "quote": "I was throttled at about 50 req/s", "quoteVerified": true, "stance": "contradicts", "sourceDate": "2024-03-01" }
+      ],
+      "conflict": true, "tested": false
+    },
+    {
+      "key": "limits.token_expiry", "section": "limits",
+      "statement": "Token refresh and expiry behavior is not documented.",
+      "claimType": "hard_fact", "confidence": "unknown",
+      "confidenceReasons": ["No evidence found"],
+      "evidence": [], "conflict": false, "tested": false
+    },
+    {
+      "key": "registration.console", "section": "registration",
+      "statement": "Apps are created in the developer console: New app, then OAuth tab (enable, redirect URIs), then scopes.",
+      "claimType": "hard_fact", "confidence": "high",
+      "confidenceReasons": ["Official doc quote verified"],
+      "evidence": [{ "sourceUrl": "https://docs.attio.com/rest-api/tutorials/connect-an-app-through-oauth", "sourceTier": "official", "quote": "Create a new app in the developer console", "quoteVerified": true, "stance": "supports", "sourceDate": null }],
+      "conflict": false, "tested": true
+    },
+    {
+      "key": "alternatives.api_key", "section": "alternatives",
+      "statement": "For a single workspace you own, an API key avoids OAuth app registration entirely.",
+      "claimType": "hard_fact", "confidence": "high",
+      "confidenceReasons": ["Official doc quote verified"],
+      "evidence": [{ "sourceUrl": "https://docs.attio.com/rest-api/guides/authentication", "sourceTier": "official", "quote": "API keys are best for single-workspace use", "quoteVerified": true, "stance": "supports", "sourceDate": null }],
+      "conflict": false, "tested": false
+    }
+  ],
+  "sourcesUsed": [
+    { "url": "https://docs.attio.com/rest-api/guides/authentication", "title": "Authentication", "tier": "official" },
+    { "url": "https://docs.attio.com/share/private-invites", "title": "Private invites", "tier": "official" },
+    { "url": "https://docs.attio.com/share/the-publication-lifecycle", "title": "The publication lifecycle", "tier": "official" },
+    { "url": "https://docs.attio.com/share/publishing-to-the-app-store", "title": "Publishing to the App Store", "tier": "official" },
+    { "url": "https://docs.attio.com/share/app-listings", "title": "App listings", "tier": "official" },
+    { "url": "https://docs.attio.com/rest-api/guides/rate-limiting", "title": "Rate limiting", "tier": "official" },
+    { "url": "https://docs.attio.com/rest-api/tutorials/connect-an-app-through-oauth", "title": "Connect an app through OAuth", "tier": "official" },
+    { "url": "https://stackoverflow.com/questions/attio-rate-limit", "title": "Attio rate limit question", "tier": "dev_community" }
+  ],
+  "notFound": ["Refresh token lifetime and rotation", "Typical rejection reasons from App Store review"],
+  "researchedAt": "2026-12-04T10:00:00.000Z"
+}

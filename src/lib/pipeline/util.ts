@@ -1,0 +1,162 @@
+import { createHash } from "node:crypto";
+import type { TClaim, TGuide } from "../schema";
+import type { AppInfo, TIntakeAnswers } from "./types";
+
+type Confidence = TClaim["confidence"];
+type SourceTier = TClaim["evidence"][number]["sourceTier"];
+
+// ---------- domains ----------
+const SECOND_LEVEL = new Set(["co", "com", "org", "net", "gov", "ac", "edu"]);
+
+export function hostOf(url: string): string | null {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "").toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/** Naive registrable domain (handles co.uk-style suffixes). */
+export function registrableDomain(host: string): string {
+  const parts = host.replace(/^www\./, "").toLowerCase().split(".");
+  if (parts.length <= 2) return parts.join(".");
+  const last = parts[parts.length - 1];
+  const second = parts[parts.length - 2];
+  if (last.length === 2 && SECOND_LEVEL.has(second)) return parts.slice(-3).join(".");
+  return parts.slice(-2).join(".");
+}
+
+export function slugify(s: string): string {
+  return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+}
+
+const DEV_COMMUNITY = ["stackoverflow.com", "stackexchange.com", "github.com", "reddit.com", "news.ycombinator.com", "dev.to"];
+const COMMUNITY_PREFIX = /^(community|discuss|forum|forums|answers|groups|support-forum)\./;
+
+export function isDevCommunityHost(host: string): boolean {
+  return DEV_COMMUNITY.some((d) => host === d || host.endsWith("." + d));
+}
+
+export function classifyTier(
+  url: string,
+  app: Pick<AppInfo, "website" | "docsRoot" | "officialDomains" | "communityDomain">,
+): SourceTier {
+  const host = hostOf(url);
+  if (!host) return "other";
+  const official = new Set<string>();
+  for (const u of [app.website, app.docsRoot]) {
+    const h = u ? hostOf(u) : null;
+    if (h) official.add(registrableDomain(h));
+  }
+  for (const d of app.officialDomains) official.add(registrableDomain(d.replace(/^https?:\/\//, "").split("/")[0]));
+  const reg = registrableDomain(host);
+  const isOfficialDomain = official.has(reg);
+  if (isOfficialDomain && COMMUNITY_PREFIX.test(host)) return "provider_community";
+  if (app.communityDomain && (host === app.communityDomain || host.endsWith("." + app.communityDomain))) return "provider_community";
+  if (isOfficialDomain) return "official";
+  if (isDevCommunityHost(host)) return "dev_community";
+  return "other";
+}
+
+export function siteLabel(host: string): string {
+  const map: Record<string, string> = {
+    "stackoverflow.com": "Stack Overflow", "reddit.com": "Reddit", "github.com": "GitHub",
+    "news.ycombinator.com": "Hacker News", "dev.to": "DEV",
+  };
+  return map[registrableDomain(host)] ?? host;
+}
+
+export function shortUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    return (u.hostname + u.pathname).replace(/\/$/, "");
+  } catch {
+    return url;
+  }
+}
+
+export function normalizeUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    u.hash = "";
+    return u.toString().replace(/\/$/, "");
+  } catch {
+    return url;
+  }
+}
+
+// ---------- confidence helpers (mirrors lib/confidence.ts ordering; kept local so tests need no A-modules) ----------
+const ORDER: Confidence[] = ["unknown", "low", "medium", "high"];
+export function lowestOf(levels: Confidence[]): Confidence {
+  if (levels.length === 0) return "unknown";
+  return levels.reduce((a, b) => (ORDER.indexOf(a) <= ORDER.indexOf(b) ? a : b));
+}
+
+// ---------- claimKeys walking ----------
+type Json = unknown;
+function walk(node: Json, fn: (arr: string[], owner: Record<string, unknown>) => void) {
+  if (Array.isArray(node)) { node.forEach((n) => walk(n, fn)); return; }
+  if (node && typeof node === "object") {
+    const obj = node as Record<string, unknown>;
+    for (const [k, v] of Object.entries(obj)) {
+      if (k === "claimKeys" && Array.isArray(v)) fn(v as string[], obj);
+      else walk(v, fn);
+    }
+  }
+}
+
+export function collectClaimKeys(guide: Json): string[] {
+  const out = new Set<string>();
+  walk(guide, (arr) => arr.forEach((k) => out.add(k)));
+  return [...out];
+}
+
+export function invalidClaimKeys(guide: Json, valid: Set<string>): string[] {
+  return collectClaimKeys(guide).filter((k) => !valid.has(k));
+}
+
+/** Remove claimKeys that do not exist (last resort after a failed retry). Mutates and returns guide. */
+export function pruneClaimKeys<G>(guide: G, valid: Set<string>): G {
+  walk(guide, (arr, owner) => { owner.claimKeys = arr.filter((k) => valid.has(k)); });
+  return guide;
+}
+
+/**
+ * Recompute confidences that derive from claims: verdict.confidence and alternatives[].confidence
+ * = lowest among the claims they cite (unknown if none). The LLM never sets these.
+ */
+export function applyGuideConfidences<G extends Pick<TGuide, "verdict" | "alternatives">>(guide: G, claims: TClaim[]): G {
+  const byKey = new Map(claims.map((c) => [c.key, c.confidence]));
+  const lowest = (keys: string[]) => lowestOf(keys.filter((k) => byKey.has(k)).map((k) => byKey.get(k)!));
+  (guide.verdict as { confidence: Confidence }).confidence = lowest(guide.verdict.claimKeys);
+  for (const alt of guide.alternatives) (alt as { confidence: Confidence }).confidence = lowest(alt.claimKeys);
+  return guide;
+}
+
+// ---------- intake ----------
+export function normalizeIntake(intake: TIntakeAnswers | null | undefined): TIntakeAnswers {
+  const out: TIntakeAnswers = {};
+  for (const k of Object.keys(intake ?? {}).sort()) {
+    const v = (intake as TIntakeAnswers)[k];
+    if (Array.isArray(v)) { const a = [...new Set(v)].sort(); if (a.length) out[k] = a; }
+    else if (typeof v === "string" && v.trim() !== "") out[k] = v.trim();
+  }
+  return out;
+}
+export function intakeHash(intake: TIntakeAnswers | null | undefined): string {
+  return createHash("sha256").update(JSON.stringify(normalizeIntake(intake))).digest("hex");
+}
+export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+
+export async function pool<T, R>(items: T[], size: number, fn: (item: T, i: number) => Promise<R>): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(size, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await fn(items[i], i);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}

@@ -1,0 +1,167 @@
+import type { TGuide, TFactBase } from "@/lib/schema";
+import { ArtifactBlock } from "./ArtifactBlock";
+import { ClaimDetail, ClaimRefs, type ClaimMap } from "./ClaimRefs";
+import { Markdown } from "./Markdown";
+import { Card, ConfidencePill, Section, SourceChip } from "./ui";
+import { VerdictCard } from "./VerdictCard";
+
+const OWNER: Record<string, string> = { developer: "You", agent: "Agent", provider: "Provider", both: "You + agent" };
+
+export function GuideView({ guide, factBase }: { guide: TGuide; factBase: TFactBase | null }) {
+  const claims: ClaimMap = Object.fromEntries((factBase?.claims ?? []).map((c) => [c.key, c]));
+  const artifactById = new Map(guide.artifacts.map((a) => [a.id, a]));
+  const high = factBase?.claims.length ? Math.round((factBase.claims.filter((c) => c.confidence === "high").length / factBase.claims.length) * 100) : null;
+
+  return (
+    <div>
+      <VerdictCard v={guide.verdict} claims={claims} />
+      {factBase && (
+        <p className="mt-2 text-xs text-muted">
+          Last researched {new Date(factBase.researchedAt).toLocaleDateString("en", { dateStyle: "medium" })} · {factBase.sourcesUsed.length} sources
+          {high !== null && ` · ${high}% of claims High`}
+        </p>
+      )}
+
+      {guide.whatChangesThis.length > 0 && (
+        <Section title="What changes this">
+          <ul className="list-disc space-y-1 pl-5 text-sm">{guide.whatChangesThis.map((w, i) => <li key={i}>{w}</li>)}</ul>
+        </Section>
+      )}
+
+      <Section title="Steps">
+        <ol className="space-y-3">
+          {[...guide.steps].sort((a, b) => a.order - b.order).map((s) => (
+            <li key={s.order}>
+              <Card>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-border text-xs font-semibold">{s.order}</span>
+                  <h3 className="font-medium">{s.title}</h3>
+                  <span className="rounded border border-border px-1.5 py-0.5 text-xs">{OWNER[s.owner]}</span>
+                  <span className="text-xs text-muted">{s.effort}{s.waitTime ? ` · wait: ${s.waitTime}` : ""}</span>
+                </div>
+                <div className="mt-2"><Markdown text={s.detail} /></div>
+                <div className="mt-2"><ClaimRefs keys={s.claimKeys} claims={claims} /></div>
+              </Card>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      {(guide.scopes.recommended.length > 0 || guide.scopes.avoid.length > 0) && (
+        <Section title="Scopes">
+          <Card>
+            <ul className="space-y-2 text-sm">
+              {guide.scopes.recommended.map((s) => (
+                <li key={s.name}><code className="rounded bg-border px-1 py-0.5 text-xs">{s.name}</code>{s.tier && <span className="ml-2 text-xs text-muted">{s.tier}</span>} <span className="text-muted">{s.why}</span></li>
+              ))}
+              {guide.scopes.avoid.map((s) => (
+                <li key={s.name}><span className="text-xs font-medium" style={{ color: "var(--low-fg)" }}>Avoid</span> <code className="rounded bg-border px-1 py-0.5 text-xs">{s.name}</code> <span className="text-muted">{s.why}</span></li>
+              ))}
+            </ul>
+            <div className="mt-2"><ClaimRefs keys={guide.scopes.claimKeys} claims={claims} /></div>
+          </Card>
+        </Section>
+      )}
+
+      {guide.requirements.length > 0 && (
+        <Section title="Requirements">
+          <ul className="space-y-2">
+            {guide.requirements.map((r, i) => (
+              <li key={i} className="text-sm"><div>{r.item}</div><div className="mt-1"><ClaimRefs keys={r.claimKeys} claims={claims} /></div></li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {guide.blockers.length > 0 && (
+        <Section title="Blockers and how to handle them">
+          <div className="space-y-3">
+            {guide.blockers.map((b, i) => (
+              <Card key={i}>
+                <h3 className="font-medium">{b.blocker}</h3>
+                <p className="mt-1 text-sm">{b.howToHandle}</p>
+                <div className="mt-2"><ClaimRefs keys={b.claimKeys} claims={claims} /></div>
+              </Card>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {guide.alternatives.length > 0 && (
+        <Section title="Alternatives">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {guide.alternatives.map((a, i) => (
+              <Card key={i}>
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="font-medium">{a.title}</h3>
+                  <ConfidencePill level={a.confidence} />
+                </div>
+                <p className="mt-1 text-sm">{a.whenItFits}</p>
+                <p className="mt-1 text-xs text-muted">Setup: {a.setupTime}</p>
+                {a.tradeoffs.length > 0 && (
+                  <ul className="mt-2 list-disc pl-5 text-sm text-muted">{a.tradeoffs.map((t, j) => <li key={j}>{t}</li>)}</ul>
+                )}
+                <div className="mt-2"><ClaimRefs keys={a.claimKeys} claims={claims} /></div>
+              </Card>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      <Section title="Agent vs you">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Card>
+            <h3 className="mb-2 font-medium">The agent can do</h3>
+            <ul className="space-y-1 text-sm">
+              {guide.agentHelp.agentCanDo.map((t, i) => (
+                <li key={i}>
+                  {t.task}
+                  {t.artifactId && artifactById.has(t.artifactId) && <> <a className="text-accent underline" href={`#artifact-${t.artifactId}`}>(see draft)</a></>}
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card>
+            <h3 className="mb-2 font-medium">You must do</h3>
+            <ul className="list-disc space-y-1 pl-5 text-sm">{guide.agentHelp.youMustDo.map((t, i) => <li key={i}>{t}</li>)}</ul>
+          </Card>
+        </div>
+      </Section>
+
+      {guide.artifacts.length > 0 && (
+        <Section title="Drafted materials">
+          <div className="space-y-3">{guide.artifacts.map((a) => <ArtifactBlock key={a.id} a={a} />)}</div>
+        </Section>
+      )}
+
+      <Section title="Unknowns">
+        {guide.unknowns.length === 0 ? (
+          <p className="text-sm text-muted">Nothing flagged as unknown.</p>
+        ) : (
+          <ul className="list-disc space-y-1 pl-5 text-sm">{guide.unknowns.map((u, i) => <li key={i}>{u}</li>)}</ul>
+        )}
+      </Section>
+
+      {factBase && (
+        <Section title="All claims and sources">
+          <details className="rounded-lg border border-border bg-card p-4">
+            <summary className="text-sm font-medium">Show {factBase.claims.length} claims and {factBase.sourcesUsed.length} sources</summary>
+            <div className="mt-3 space-y-2">
+              {factBase.claims.map((c) => (
+                <div key={c.key}><div className="mb-1 text-xs text-muted">{c.section} · {c.key}</div><ClaimDetail claim={c} /></div>
+              ))}
+            </div>
+            <h3 className="mb-2 mt-4 text-sm font-medium">Sources</h3>
+            <div className="flex flex-wrap gap-2">{factBase.sourcesUsed.map((s) => <SourceChip key={s.url} url={s.url} tier={s.tier} />)}</div>
+            {factBase.notFound.length > 0 && (
+              <>
+                <h3 className="mb-1 mt-4 text-sm font-medium">Looked for, not found</h3>
+                <ul className="list-disc pl-5 text-sm text-muted">{factBase.notFound.map((n, i) => <li key={i}>{n}</li>)}</ul>
+              </>
+            )}
+          </details>
+        </Section>
+      )}
+    </div>
+  );
+}
