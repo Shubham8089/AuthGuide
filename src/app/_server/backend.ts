@@ -4,7 +4,8 @@ import type { TIntakeAnswers, TIntakeQuestion } from "@/components/intake-schema
 import * as db from "@/lib/db";
 import { consumeRateLimit } from "@/lib/ratelimit";
 import { runPipeline, tailorGuide } from "@/lib/pipeline";
-import { rankCandidates, type SiteCandidate } from "@/lib/pipeline/website";
+import { type SiteCandidate } from "@/lib/pipeline/website";
+import { findCandidates } from "@/lib/pipeline/guess";
 import { braveSearch } from "@/lib/search";
 
 export type AppSummary = {
@@ -86,8 +87,5 @@ export async function checkRate(kind: "generate" | "tailor" | "feedback", ip: st
 
 /** Up to 4 scored candidate sites for a product name ("Is it one of these?" chips). Empty when nothing matches. */
 export async function findCandidateSites(q: string): Promise<SiteCandidate[]> {
-  const settled = await Promise.allSettled([braveSearch(`${q} official website`, 10), braveSearch(`${q} API docs developers`, 10)]);
-  const ok = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
-  if (!ok.length) throw (settled[0] as PromiseRejectedResult).reason;
-  return rankCandidates(ok.flat(), q, 4);
+  return findCandidates(q, braveSearch);
 }
