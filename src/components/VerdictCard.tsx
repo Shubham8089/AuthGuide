@@ -6,11 +6,7 @@ import { Card, ConfidencePill, DifficultyPill } from "./ui";
 type Breakdown = { high?: number; medium?: number; low?: number; unknown?: number; reason?: string };
 
 function breakdownLine(b: Breakdown | undefined): string | null {
-  if (!b || typeof b !== "object") return null;
-  const parts = ([["High", b.high], ["Medium", b.medium], ["Low", b.low], ["Unknown", b.unknown]] as [string, number | undefined][])
-    .filter(([, n]) => typeof n === "number" && n > 0).map(([l, n]) => `${n} ${l}`);
-  if (!parts.length && !b.reason) return null;
-  return parts.join(" · ") + (b.reason ? `${parts.length ? ". " : ""}${b.reason}` : "");
+  return b && typeof b === "object" && b.reason ? b.reason : null;
 }
 
 export function VerdictCard({ v, claims }: { v: TGuide["verdict"]; claims: ClaimMap }) {

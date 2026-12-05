@@ -9,7 +9,8 @@
 //   Unknown = nothing found.
 //   A conflict drops the level by one.
 //
-// Per guide (guideConfidence), over the claims the guide cites (NOT "lowest of claims"):
+// Per guide (guideConfidence), over the claims the guide cites: High if >=90% of them are High; Low if >=30% are Low/Unknown; else Medium.
+// (old text follows)
 //   High   = >=80% of cited claims High and none Low/Unknown.
 //   Low    = >=25% of cited claims Low/Unknown.
 //   Medium = everything else.   No cited claims -> Unknown.
@@ -198,10 +199,8 @@ export function guideConfidence(claims: Pick<TClaim, "confidence">[]): Confidenc
   const n = claims.length;
   if (n === 0) return "unknown";
   const c = (l: ConfidenceLevel) => claims.filter((x) => x.confidence === l).length;
-  const high = c("high");
-  const weak = c("low") + c("unknown");
-  if (high / n >= 0.8 && weak === 0) return "high";
-  if (weak / n >= 0.25) return "low";
+  if (c("high") / n >= 0.9) return "high"; // 9 in 10 claims are High
+  if ((c("low") + c("unknown")) / n >= 0.3) return "low"; // 3 in 10 claims are weak
   return "medium";
 }
 
@@ -217,13 +216,13 @@ export function guideBreakdown(claims: Scored[]): ConfidenceBreakdown {
   const parts: string[] = [];
   if (n === 0) parts.push("No cited claims");
   else {
-    parts.push(`${high} of ${n} High`);
+    parts.push(`${high} of ${n} claims High (${Math.round((high / n) * 100)}%)`);
     if (cappedEstimates) parts.push(`${plural(cappedEstimates, "estimate")} capped Medium`);
     if (medium - cappedEstimates > 0) parts.push(`${medium - cappedEstimates} Medium`);
     if (low) parts.push(`${low} Low`);
     if (unknown) parts.push(`${unknown} Unknown`);
     if (conflicts) parts.push(plural(conflicts, "conflict"));
   }
-  const reason = parts.join("; ").split(/\s+/).slice(0, 12).join(" ");
+  const reason = parts.join("; ");
   return { high, medium, low, unknown, reason };
 }

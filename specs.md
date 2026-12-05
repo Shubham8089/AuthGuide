@@ -461,7 +461,7 @@ export const Guide = z.object({
     approvalWait: z.string(),              // "None" | "up to 1 week" | "4–8+ weeks" | "Unknown"
     costSummary: z.string(),               // "Free" | "$X–$Y assessment/year" | "Unknown"
     recommendation: z.string(),            // one clear call, e.g. "Use OAuth unpublished now; publish before customer #25"
-    confidence: Confidence,                // = guideConfidence(cited claims): High if >=80% High and none Low; Low if >=25% Low/Unknown; else Medium
+    confidence: Confidence,                // = guideConfidence(cited claims): High if >=90% of cited claims are High; Low if >=30% are Low/Unknown; else Medium
     claimKeys: z.array(z.string()),
   }),
   quickFacts: QuickFacts.optional(),       // yes/no chips under the verdict; optional for older guides
@@ -550,8 +550,8 @@ Adjustments:
 4. **Tested** badge is separate from confidence: set only when a human/agent actually performed the
    step (recorded in `verifications`, method `setup_attempt`).
 
-Guide-level confidence (`verdict.confidence`) = `guideConfidence(cited claims)`: **High** if >=80% of
-cited claims are High and none is Low; **Low** if >=25% are Low/Unknown; else **Medium**. A
+Guide-level confidence (`verdict.confidence`) = `guideConfidence(cited claims)`: **High** if >=90% of
+cited claims are High; **Low** if >=30% are Low/Unknown; else **Medium**. A
 `confidenceBreakdown` (counts + short reason) is shown with it.
 
 `confidenceReasons` must be human-readable, e.g.
