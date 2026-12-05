@@ -1,36 +1,54 @@
 # Verification report
 
-> Pre-generated snapshot. Run `pnpm verify-report -- --base <url>` to replace it with a report generated from live data.
+Generated from live data on 2026-12-05. Do not edit by hand; re-run pnpm verify-report.
 
-Run date: 2026-12-05 · Live app: https://authguide.vercel.app
+## Summary
 
-## 1. Attio guide vs. official docs (manual check)
+| App | Claims | High | Quotes verified | Tested |
+|---|---|---|---|---|
+| Attio | 87 | 85% | 133/135 | 2 |
+| Google Drive | 61 | 98% | 118/119 | 2 |
+| Jira | 65 | 98% | 135/136 | 2 |
 
-| Fact (from docs.attio.com) | In guide? | Confidence |
-|---|---|---|
-| Unpublished app installs in up to 25 workspaces | Yes (`limits.unpublished_install_cap`) | High |
-| Store review aims for 1 week | Yes (`timeline.approval_wait`) | High |
-| Workspace vs user-level tokens; user-level needs PKCE | Yes | High |
-| Webhook endpoints accept workspace-level tokens only | Yes | High |
-| Refresh-token behavior is not documented | Yes, marked Low/Medium and listed as unknown | Low |
+## Manual checks
 
-Result: all five match. The first run missed the 25-workspace cap because the page was not among the 10 fetched. A later run found it. Page selection is the main recall risk.
+### Confirmed (8)
 
-## 2. Unknown app (Pactbase, `pactbase.in`)
+- Attio `auth_methods.token_levels` (manual_doc_check, 2026-12-05): Workspace vs user token levels; only OAuth tokens can be user-level. docs.attio.com/rest-api/guides/authentication
+- Attio `limits.unpublished_install_cap` (manual_doc_check, 2026-12-05): Unpublished app installable in up to 25 workspaces. docs.attio.com/rest-api/guides/authentication
+- Attio `timeline.approval_wait` (manual_doc_check, 2026-12-05): Attio aims to complete all reviews within 1 week. docs.attio.com/share/publishing-to-the-app-store
+- Jira `gotchas.private_by_default` (manual_doc_check, 2026-12-05): Live page says 3LO apps are private by default. developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/
+- Jira `limits.refresh_tokens` (manual_doc_check, 2026-12-05): Rotating refresh tokens issue new limited-life token per use; 90-day inactivity expiry. developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/
+- Jira `limits.scope_count` (manual_doc_check, 2026-12-05): Recommends fewer than 50 scopes per app. developer.atlassian.com/cloud/jira/platform/scopes-for-oauth-2-3LO-and-forge-apps/
+- Jira `review.required_for_public` (manual_doc_check, 2026-12-05): Unapproved integrations warn users app not yet reviewed by Atlassian. developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/
+- Jira `scopes.classic` (manual_doc_check, 2026-12-05): Jira Software scopes page: classic scopes unsupported, use granular. developer.atlassian.com/cloud/jira/software/scopes-for-oauth-2-3LO-and-forge-apps/
 
-- Name-only search found nothing. The agent had no facts.
-- With the website given, it found `docs.pactbase.in`, saw API keys only, and answered "No OAuth app needed; use an API key" (OAuth: No, API key: Yes; all claims High).
+### Corrected (0)
 
-## 3. Automated checks
+None.
 
-- 189 unit tests pass: quote verification, confidence rules, SSRF guard, rate limit, quick-fact downgrade, website normalization.
-- Quote verification on live runs: 123/123 (Attio), 127/127 (Jira), 116/117 (Google Drive), 41/41 (LinkedIn), 83/83 (Pactbase). Unverified quotes are dropped.
-- Pipeline degrades honestly: no facts gives difficulty `unknown`, with no invented claims.
+### Could not verify (0)
 
-## 4. Known gaps
+None.
 
-- Community sources: Reddit, Quora and some forums were unreachable from the host; most guides rely on official docs (GitHub threads worked).
-- Sandbox and free sign-up are often `Unknown`; the app does not guess.
-- Approval times and costs are mostly unpublished; estimates cap at Medium.
-- Only claims marked **Tested** were performed; none are tested in v1.
-- Jira, Google Drive and LinkedIn were not hand-checked line by line.
+## Tested probes
+
+- Attio `tested.authorize_endpoint` (2026-12-05): Tested 2026-12-05: authorize endpoint login/consent page (HTTP 200).
+- Attio `tested.oauth_metadata` (2026-12-05): Tested 2026-12-05: /.well-known/oauth-authorization-server returned OAuth metadata (HTTP 200).
+- Google Drive `tested.authorize_endpoint` (2026-12-05): Tested 2026-12-05: authorize endpoint login/consent page (HTTP 302).
+- Google Drive `tested.oauth_metadata` (2026-12-05): Tested 2026-12-05: /.well-known/oauth-authorization-server returned OAuth metadata (HTTP 200).
+- Jira `tested.authorize_endpoint` (2026-12-05): Tested 2026-12-05: authorize endpoint login/consent page (HTTP 302).
+- Jira `tested.oauth_metadata` (2026-12-05): Tested 2026-12-05: /.well-known/oauth-authorization-server returned OAuth metadata (HTTP 200).
+
+## Known gaps
+
+- Community sites (Reddit, Quora, some forums) are often unreachable from the host.
+- Sandbox and free sign-up answers depend on how the docs word them.
+- Fees and approval times are often unpublished; estimates cap at Medium.
+- Tested comes only from safe probes and user feedback, not full setup runs.
+
+Unknowns the guides state:
+
+- Attio: Official full scope list and tiers; Official access token lifetime; Sandbox or test workspace availability; Install cap for published apps; Known rejection reasons beyond code review rules; Fees for publishing
+- Google Drive: User cap for unverified apps not found; OAuth verification wait time not found; Security assessment cost not found; Full verification requirements page not extracted; API key support for Drive not stated
+- Jira: Fees for OAuth access or approval not found; Rate limits not found; Access token lifetime not found; Install or user caps not found; API key support not found; Free tier not found; Build effort not stated
