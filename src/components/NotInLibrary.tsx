@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { AppLogo } from "./AppLogo";
 
-type Candidate = { domain: string; url: string; title: string; description: string };
+type Candidate = { domain: string; url: string; title: string; description: string; path?: string; label?: string };
 
 /** Shown when search has no library match: pick a candidate site or type the website, then generate. */
 export function NotInLibrary({ query, busy, onGenerate }: { query: string; busy: boolean; onGenerate: (website: string) => void }) {
@@ -45,15 +45,15 @@ export function NotInLibrary({ query, busy, onGenerate }: { query: string; busy:
         <div className="mb-3 flex flex-wrap gap-2">
           {cands.map((c) => (
             <button
-              key={c.domain} type="button" title={c.description || c.title}
-              aria-pressed={picked === c.domain}
-              onClick={() => { setPicked(picked === c.domain ? null : c.domain); setTyped(""); }}
-              className={cn("max-w-full rounded-md border px-3 py-1.5 text-left transition-colors", picked === c.domain ? "border-primary bg-background font-medium ring-1 ring-primary" : "border-border bg-background hover:bg-muted")}
+              key={c.url} type="button" title={c.description || c.title}
+              aria-pressed={picked === c.url}
+              onClick={() => { setPicked(picked === c.url ? null : c.url); setTyped(""); }}
+              className={cn("max-w-full rounded-md border px-3 py-1.5 text-left transition-colors", picked === c.url ? "border-primary bg-background font-medium ring-1 ring-primary" : "border-border bg-background hover:bg-muted")}
             >
               <span className="flex items-center gap-2.5">
                 <AppLogo name={c.domain.split(".")[0]} domain={c.domain} size={28} />
                 <span className="min-w-0">
-                  <span className="block">{c.domain}</span>
+                  <span className="block break-words">{c.label ?? c.domain}</span>
                   <span className="block max-w-[14rem] truncate text-xs font-normal text-muted-foreground">{c.title}</span>
                 </span>
               </span>
@@ -68,7 +68,7 @@ export function NotInLibrary({ query, busy, onGenerate }: { query: string; busy:
       <label htmlFor="site" className="mb-1.5 block text-muted-foreground">Or enter its website</label>
       <Input
         id="site" value={typed} onChange={(e) => { setTyped(e.target.value); if (e.target.value) setPicked(null); }}
-        placeholder="example.com" autoComplete="off" inputMode="url"
+        placeholder="example.com, or zoho.com/crm for one product" autoComplete="off" inputMode="url"
         className="mb-3"
       />
       <Button type="button" className="max-sm:w-full" disabled={busy || !website} onClick={() => website && onGenerate(website)}>

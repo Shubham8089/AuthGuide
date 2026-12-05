@@ -4,7 +4,7 @@ import type { RunContext } from "./context";
 import { RANK_SYSTEM, rankUser } from "./prompts";
 import type { AppInfo } from "./types";
 import { classifyTier, hostOf, normalizeUrl } from "./util";
-import { addAuthPage, newAuthSignals } from "./website";
+import { addAuthPage, matchesProduct, newAuthSignals, productHint, suiteQueries, suiteVendor } from "./website";
 
 export const KEYWORDS = /oauth|auth|scope|permission|app[- ]review|review|verification|verify|publish|marketplace|app[- ]store|listing|rate[- ]limit|webhook|api[- ]key|token|security|privacy|install|developer[- ]console|getting[- ]started/i;
 export const CANDIDATE_CAP = 25;
@@ -85,6 +85,28 @@ async function discoverFromWebsite(ctx: RunContext, app: AppInfo, add: (c: Candi
   }
   await ctx.emit("discover", docsHit ? `Found docs at ${hostOf(docsHit.url)}${new URL(docsHit.url).pathname.replace(/\/$/, "")}${fromLists ? `, ${fromLists} index links` : ""}` : `No docs site found; using ${domain} pages`);
 
+  // Suite vendors (Zoho CRM, Teams, Drive...): aim at the product, not the whole vendor.
+  const hint = productHint(app.name, app.website);
+  const vendor = suiteVendor(app.website);
+  if (vendor && hint) {
+    const boostFor = (u: string, t: string) => (matchesProduct(`${u} ${t}`, hint, vendor.label) ? 3 : 0);
+    if (new URL(app.website!).pathname.length > 1) {
+      const pp = await probe(app.website!);
+      if (pp) {
+        addAuthPage(sig, pp.url, pp.md);
+        if (isOfficial(pp.final)) add({ url: pp.url, title: pp.title || app.name, boost: 5 });
+        for (const c of parseLinks(pp.md, pp.final)) if (isOfficial(c.url) && WEBSITE_KEYWORDS.test(c.url + " " + c.title)) add({ ...c, boost: boostFor(c.url, c.title) });
+      }
+    }
+    for (const q of suiteQueries(app.website!, hint)) {
+      try {
+        for (const r of await ctx.deps.braveSearch(q, 5)) if (isOfficial(r.url)) add({ url: r.url, title: r.title, boost: boostFor(r.url, r.title) });
+      } catch (e) {
+        await ctx.emit("discover", `Search failed for "${q}" (${e instanceof Error ? e.message : "error"})`);
+      }
+    }
+  }
+
   const hosts = [domain, ...(docsHostOk ? [`docs.${domain}`] : [])];
   for (const h of hosts) {
     for (const kw of AUTH_QUERIES) {
@@ -164,10 +186,12 @@ export async function discoverUrls(ctx: RunContext, app: AppInfo): Promise<strin
     `${app.name} oauth app approval process`,
     `${app.name} api key authentication`,
   ];
+  const hint = app.website ? productHint(app.name, app.website) : null;
+  if (hint && app.website) queries.push(...suiteQueries(app.website, hint));
   for (const q of queries) {
     try {
       for (const r of await ctx.deps.braveSearch(q, 5)) {
-        if (isOfficial(r.url)) add({ url: r.url, title: r.title });
+        if (isOfficial(r.url)) add({ url: r.url, title: r.title, boost: hint && matchesProduct(`${r.url} ${r.title}`, hint, suiteVendor(app.website)?.label) ? 3 : 0 });
       }
     } catch (e) {
       await ctx.emit("discover", `Search failed for "${q}" (${e instanceof Error ? e.message : "error"})`);

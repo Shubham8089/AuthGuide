@@ -120,3 +120,46 @@ describe("scoreCandidate / rankCandidates", () => {
     expect(rankCandidates(many, "pactbase")).toHaveLength(4);
   });
 });
+
+describe("suite vendors", () => {
+  it("normalizeWebsite keeps a product path for suite vendors only", async () => {
+    const w = await import("../../src/lib/pipeline/website");
+    expect(w.normalizeWebsite("https://www.zoho.com/crm/")).toBe("https://zoho.com/crm");
+    expect(w.normalizeWebsite("https://www.microsoft.com/en-us/microsoft-teams?x=1#y")).toBe("https://microsoft.com/en-us/microsoft-teams");
+    expect(w.normalizeWebsite("drive.google.com/drive/u/0")).toBe("https://drive.google.com/drive/u/0");
+    expect(w.normalizeWebsite("zoho.com")).toBe("https://zoho.com");
+    expect(w.normalizeWebsite("www.pactbase.in/docs?x=1")).toBe("https://pactbase.in");
+    expect(w.normalizeWebsite("zoho.com/crm/%2e%2e/x")).toBe("https://zoho.com/x");
+    expect(w.normalizeWebsite("zoho.com/../crm")).toBe("https://zoho.com/crm");
+    expect(w.normalizeWebsite("zoho.com/a/b/c/d/e")).toBe("https://zoho.com");
+  });
+  it("derives a product hint from the query or the path", async () => {
+    const w = await import("../../src/lib/pipeline/website");
+    expect(w.productHint("Teams", "https://microsoft.com")).toBe("Teams");
+    expect(w.productHint("zoho.com/crm", "https://zoho.com/crm")).toBe("Zoho CRM");
+    expect(w.productHint("https://x", "https://microsoft.com/en-us/microsoft-teams")).toBe("Microsoft Teams");
+    expect(w.productHint("Pactbase", "https://pactbase.in")).toBeNull();
+    const qs = w.suiteQueries("https://zoho.com/crm", "Zoho CRM");
+    expect(qs).toContain('site:zoho.com/crm/developer oauth');
+    expect(qs.some((q) => q.includes('"Zoho CRM"'))).toBe(true);
+    expect(w.suiteQueries("https://pactbase.in", "x")).toEqual([]);
+  });
+  const r = (url: string, title = "t") => ({ url, title, description: "d" });
+  it("keeps product paths for suite candidates and ranks by product word", () => {
+    const out = rankCandidates([
+      r("https://www.microsoft.com/en-us/microsoft-365/outlook", "Outlook"),
+      r("https://www.microsoft.com/en-us/microsoft-teams/group-chat-software", "Microsoft Teams"),
+      r("https://learn.microsoft.com/en-us/microsoftteams/platform", "Teams platform"),
+      r("https://www.microsoft.com/en-us/microsoft-teams/log-in", "Sign in to Teams"),
+    ], "Teams", 4);
+    expect(out[0].url).toBe("https://microsoft.com/microsoft-teams");
+    expect(out[0].label).toBe("Microsoft Teams · microsoft.com/microsoft-teams");
+    expect(out.map((c) => c.url)).toContain("https://learn.microsoft.com/microsoftteams");
+    expect(out.filter((c) => c.path === "/microsoft-teams")).toHaveLength(1);
+  });
+  it("plain domains are unchanged", () => {
+    const out = filterCandidates([r("https://zoho.com/"), r("https://pactbase.in/docs/x")], "zoho pactbase");
+    expect(out.map((c) => c.url)).toEqual(["https://zoho.com", "https://pactbase.in"]);
+    expect(out[0].path).toBeUndefined();
+  });
+});

@@ -2,7 +2,7 @@
 // so poorly indexed sites (e.g. pactbase.in) still produce a candidate chip.
 import { safeFetch, type Resolver } from "@/lib/fetcher";
 import { registrableDomain, hostOf } from "./util";
-import { filterCandidates, rankCandidates, type RawResult, type SiteCandidate } from "./website";
+import { candidateKey, filterCandidates, rankCandidates, type RawResult, type SiteCandidate } from "./website";
 
 export const GUESS_TLDS = ["com", "io", "in", "ai", "app", "dev", "co"] as const;
 export const GUESS_TIMEOUT_MS = 3_000;
@@ -95,7 +95,7 @@ export function mergeGuessed(raw: RawResult[], guessed: SiteCandidate[], query: 
   const out: SiteCandidate[] = [];
   const seen = new Set<string>();
   for (const c of [...picked, ...brave]) {
-    const d = registrableDomain(c.domain);
+    const d = candidateKey({ domain: registrableDomain(c.domain), path: c.path });
     if (seen.has(d)) continue;
     seen.add(d);
     out.push(c);
