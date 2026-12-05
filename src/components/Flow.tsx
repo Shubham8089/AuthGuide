@@ -99,7 +99,7 @@ export const OWNER_STYLE: Record<string, { label: string; bg: string; fg: string
   developer: { label: "You", bg: "#e9eef7", fg: "#2a4a86", bar: "#4a6fb5" },
   agent: { label: "Agent", bg: "#efeaf8", fg: "#5b3a93", bar: "#8a6cc4" },
   provider: { label: "Provider", bg: "#fdf3dc", fg: "#8a4b08", bar: "#d99a0b" },
-  both: { label: "You + provider", bg: "#e8f5ec", fg: "#166534", bar: "#22a05a" },
+  both: { label: "You", bg: "#e9eef7", fg: "#2a4a86", bar: "#4a6fb5" },
 };
 
 function Down({ label }: { label?: string }) {
@@ -143,7 +143,9 @@ export function StepsFlow({ guide }: { guide: TGuide }) {
   const fork = guide.quickFacts?.reviewRequired?.answer === "yes" && reviewIdx >= 0 && altIdx >= 0
     ? { before: reviewIdx, alt: guide.alternatives[altIdx], altIdx, note: guide.quickFacts.reviewRequired.note } : null;
 
-  const owners = [...new Set(steps.map((s) => s.owner))].filter((o) => OWNER_STYLE[o]);
+  const owners = [...new Set(steps.map((s) => s.owner))].filter((o) => OWNER_STYLE[o]).filter((o, i, a) => a.findIndex((x) => OWNER_STYLE[x].label === OWNER_STYLE[o].label) === i);
+  const attached = new Set([...blockersByStep.values()].flat().map((x) => x.i));
+  const otherBlockers = guide.blockers.map((b, i) => ({ b, i })).filter(({ i }) => !attached.has(i));
 
   return (
     <div className="mb-5 rounded-lg border border-border bg-card p-3 sm:p-4" aria-label="Steps flowchart">
@@ -185,6 +187,18 @@ export function StepsFlow({ guide }: { guide: TGuide }) {
         <Down /><div className="hidden md:block" />
         <Terminal done>Done</Terminal>
       </div>
+
+      {otherBlockers.length > 0 && (
+        <div className="mt-4 border-t border-border pt-3">
+          <div className="mb-2 text-[10px] font-bold uppercase tracking-wider" style={{ color: "#dc2626" }}>Other blockers</div>
+          <div className="flex flex-wrap gap-2">
+            {otherBlockers.map(({ b, i }) => (
+              <a key={i} href={`#blocker-${i}`} className="rounded-lg border px-3 py-1.5 text-xs font-semibold leading-snug no-underline hover:brightness-95"
+                style={{ background: "#fef2f2", borderColor: "#f0b4b4", borderLeft: "4px solid #dc2626", color: "#7f1d1d" }}>{b.blocker}</a>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
