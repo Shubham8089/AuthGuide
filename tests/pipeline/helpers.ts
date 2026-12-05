@@ -69,6 +69,5 @@ export const GUIDE_DRAFT = (keys: string[]) => ({
   requirements: [], blockers: [],
   alternatives: [{ kind: "api_key", title: "Use an API key", whenItFits: "Single workspace", tradeoffs: ["No multi-tenant"], setupTime: "5 min", claimKeys: keys.slice(1, 2) }],
   agentHelp: { agentCanDo: [{ task: "Draft the precheck", artifactId: "precheck" }], youMustDo: ["Submit the app"] },
-  artifacts: [{ id: "precheck", title: "Precheck", contentMd: "- [ ] HTTPS links" }],
   unknowns: [],
 });

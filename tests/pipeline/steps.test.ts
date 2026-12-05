@@ -97,8 +97,10 @@ describe("verify", () => {
     expect(r.droppedEvidence).toBe(1);
     expect(r.quotesChecked).toBe(2);
     expect(r.quotesVerified).toBe(1);
-    // verdict cites limits.cap only -> high; alternative cites timeline.wait -> lower
-    expect(r.guide.verdict.confidence).toBe("high");
+    // guide cites limits.cap (High) + timeline.wait (not High): 50% High -> Medium; alternative cites only timeline.wait
+    expect(r.guide.verdict.confidence).toBe("medium");
+    expect(r.guide.verdict.confidenceBreakdown).toMatchObject({ high: 1, medium: 1, low: 0, unknown: 0 });
+    expect(r.guide.verdict.confidenceBreakdown!.reason.split(" ").length).toBeLessThanOrEqual(12);
     expect(r.guide.alternatives[0].confidence).not.toBe("high");
   });
 });
@@ -128,8 +130,9 @@ describe("tailorGuide", () => {
     expect(n).toBe(2);
     expect(calls[1].user).toContain("do not exist");
     expect(guide.intake).toEqual({ audience: "few_named_customers", capabilities: ["read", "webhooks_realtime"] });
-    expect(guide.verdict.confidence).toBe("high"); // from stored claim limits.cap, not from LLM
-    expect(guide.artifacts.map((a) => a.id)).toEqual(["precheck"]);
+    expect(guide.verdict.confidence).toBe("high"); // guideConfidence over cited stored claims, not from LLM
+    expect(guide.artifacts).toEqual([]); // drafted materials only on demand
+    expect(calls[0].user).not.toContain("quote"); // no evidence quotes sent to the tailor model
   });
 
   it("throws after a second invalid attempt, and for unknown apps", async () => {
@@ -139,14 +142,13 @@ describe("tailorGuide", () => {
     await expect(tailorGuide("nope", {}, deps)).rejects.toMatchObject({ code: "not_found" });
   });
 
-  it("drops artifact ids outside the allowed set and dangling agentCanDo links", async () => {
+  it("never returns artifacts; agentCanDo links keep only valid ids", async () => {
     const store = await seeded();
     const d: any = GUIDE_DRAFT(["limits.cap"]);
-    d.artifacts.push({ id: "malware", title: "x", contentMd: "x" });
-    d.agentHelp.agentCanDo.push({ task: "x", artifactId: "malware" });
+        d.agentHelp.agentCanDo.push({ task: "x", artifactId: "malware" });
     const deps = makeDeps({ store, callJSON: fakeCallJSON(() => d) });
     const { guide } = await tailorGuide("attio", {}, deps);
-    expect(guide.artifacts.map((a) => a.id)).toEqual(["precheck"]);
+    expect(guide.artifacts).toEqual([]);
     expect(guide.agentHelp.agentCanDo.map((t) => t.artifactId)).toEqual(["precheck", null]);
   });
 });
