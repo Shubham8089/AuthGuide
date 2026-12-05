@@ -1,7 +1,7 @@
 // SSRF-safe fetcher: HTTPS only, DNS-resolved IP checks on every hop, size/time caps, HTML -> Markdown.
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import { JSDOM, VirtualConsole } from "jsdom";
+import { parseHTML } from "linkedom";
 import { Readability } from "@mozilla/readability";
 import TurndownService from "turndown";
 
@@ -225,9 +225,9 @@ export function extractMarkdownDate(md: string): string | null {
 }
 
 export function htmlToMarkdown(html: string, pageUrl: string): { md: string; title: string | null; publishedAt: string | null } {
-  const vc = new VirtualConsole(); // swallow CSS/script parse noise
-  const dom = new JSDOM(html, { url: pageUrl, virtualConsole: vc });
-  const doc = dom.window.document;
+  void pageUrl;
+  const { document: parsed } = parseHTML(html);
+  const doc = parsed as unknown as Document;
   const publishedAt = extractPublishedDate(doc);
   const docTitle = doc.querySelector("title")?.textContent?.trim() || doc.querySelector("h1")?.textContent?.trim() || null;
   let md = "";
@@ -246,7 +246,6 @@ export function htmlToMarkdown(html: string, pageUrl: string): { md: string; tit
     const root = doc.querySelector("main, article, [role=main]") ?? doc.body;
     md = root ? turndown.turndown(root.innerHTML) : "";
   }
-  dom.window.close();
   return { md: md.replace(/\n{3,}/g, "\n\n").trim(), title, publishedAt };
 }
 
