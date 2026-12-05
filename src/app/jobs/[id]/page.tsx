@@ -7,7 +7,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
   return (
     <div className="mx-auto max-w-xl">
       <h1 className="text-2xl font-semibold tracking-tight">Researching…</h1>
-      <p className="mb-6 mt-1 text-sm text-muted">Takes ~3 min.</p>
+      <p className="mb-6 mt-1 text-sm text-muted-foreground">Takes ~3 min.</p>
       <JobTimeline jobId={id} />
     </div>
   );

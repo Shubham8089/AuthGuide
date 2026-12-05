@@ -1,3 +1,4 @@
+import { CircleDollarSign } from "lucide-react";
 import type { TClaim } from "@/lib/schema";
 import { isPaidRequirementClaim } from "@/lib/paid";
 import { ClaimRefs, type ClaimMap } from "./ClaimRefs";
@@ -9,7 +10,7 @@ export function PaidRequirements({ claims }: { claims: ClaimMap }) {
   if (accepted.length === 0) return null;
   return (
     <Card className="mt-3">
-      <h3 className="text-sm font-semibold">Paid requirements</h3>
+      <h3 className="flex items-center gap-1.5 text-sm font-semibold"><CircleDollarSign className="size-4 text-muted-foreground" aria-hidden />Paid requirements</h3>
       <ul className="mt-2 space-y-2">
         {accepted.map((c) => (
           <li key={c.key} className="text-sm">

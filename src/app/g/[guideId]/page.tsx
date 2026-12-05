@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { notFound } from "next/navigation";
 import { CopyLinkButton } from "@/components/CopyButton";
 import { CORE_QUESTIONS } from "@/components/intake-schema";
@@ -30,16 +32,16 @@ export default async function SharedGuide({ params }: P) {
   const tags = chips(r.guide.intake);
   return (
     <div>
-      <Link href={`/apps/${r.app.slug}`} className="text-sm text-muted underline">← {r.app.name} </Link>
+      <Link href={`/apps/${r.app.slug}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-3.5" aria-hidden />{r.app.name}</Link>
       <div className="mb-6 mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{r.app.name} plan</h1>
           {tags.length > 0 ? (
             <p className="mt-2 flex flex-wrap items-center gap-1.5 text-sm">
-              <span className="text-muted">For:</span>
-              {tags.map((t, i) => <span key={i} className="rounded-full border border-border bg-white px-2 py-0.5 text-xs">{t}</span>)}
+              <span className="text-muted-foreground">For:</span>
+              {tags.map((t, i) => <Badge key={i} variant="outline">{t}</Badge>)}
             </p>
-          ) : <p className="mt-1 text-sm text-muted">General guide.</p>}
+          ) : <p className="mt-1 text-sm text-muted-foreground">General guide.</p>}
         </div>
         <CopyLinkButton />
       </div>

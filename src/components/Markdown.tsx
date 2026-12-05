@@ -10,7 +10,7 @@ function inline(text: string): ReactNode[] {
     const t = m[0];
     out.push(t.startsWith("**")
       ? <strong key={i++}>{t.slice(2, -2)}</strong>
-      : <code key={i++} className="rounded bg-border px-1 py-0.5 text-[0.85em]">{t.slice(1, -1)}</code>);
+      : <code key={i++} className="rounded border border-border bg-secondary px-1 py-0.5 font-mono text-[0.8em]">{t.slice(1, -1)}</code>);
     last = m.index + t.length;
   }
   if (last < text.length) out.push(text.slice(last));

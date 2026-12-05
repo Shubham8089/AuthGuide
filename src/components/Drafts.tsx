@@ -1,6 +1,9 @@
 "use client";
 import DOMPurify from "dompurify";
 import { useEffect, useMemo, useState } from "react";
+import { Download, Loader2, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { CopyButton } from "./CopyButton";
 import { renderDraftHtml } from "./draft-render";
 
@@ -13,16 +16,16 @@ const sanitize = (html: string) => DOMPurify.sanitize(html, { ADD_ATTR: ["target
 function DraftBody({ md, claims, id }: { md: string; claims: ClaimInfo; id: string }) {
   const { html, keys } = useMemo(() => renderDraftHtml(md, sanitize, `fn-${id}`), [md, id]);
   return (
-    <div className="mt-3 rounded border border-border bg-white p-3">
+    <div className="mt-3 rounded-md border border-border bg-background p-3">
       <div className="md-body" dangerouslySetInnerHTML={{ __html: html }} />
       {keys.length > 0 && (
         <div className="mt-3 border-t border-border pt-2">
-          <h4 className="text-xs font-medium uppercase tracking-wide text-muted">Sources</h4>
+          <h4 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Sources</h4>
           <ol className="mt-1 space-y-1 text-xs">
             {keys.map((k, i) => (
               <li key={k} id={`fn-${id}-${i + 1}`} className="flex gap-2 scroll-mt-4">
                 <span className="fn-chip-static">{i + 1}</span>
-                <span className="min-w-0"><span className="text-muted">{claims[k] ?? "Claim"}</span> <a className="underline" href={`#claim-${k}`}>view claim</a></span>
+                <span className="min-w-0"><span className="text-muted-foreground">{claims[k] ?? "Claim"}</span> <a className="underline underline-offset-2" href={`#claim-${k}`}>view claim</a></span>
               </li>
             ))}
           </ol>
@@ -33,7 +36,7 @@ function DraftBody({ md, claims, id }: { md: string; claims: ClaimInfo; id: stri
 }
 
 function Spinner() {
-  return <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-border border-t-accent" aria-hidden />;
+  return <Loader2 className="size-3.5 animate-spin" aria-hidden />;
 }
 
 function DraftRow({ slug, guideId, d, claims }: { slug: string; guideId?: string; d: DraftType; claims: ClaimInfo }) {
@@ -79,23 +82,23 @@ function DraftRow({ slug, guideId, d, claims }: { slug: string; guideId?: string
         <h3 className="text-sm font-medium">{d.title}</h3>
         {res ? (
           <div className="flex items-center gap-2">
-            {res.cached && <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted">Cached</span>}
+            {res.cached && <Badge variant="outline" className="text-muted-foreground">Cached</Badge>}
             <CopyButton text={res.contentMd} />
-            <button type="button" onClick={download} className="rounded border border-border bg-white px-2.5 py-1 text-xs font-medium hover:border-accent">Download</button>
+            <Button type="button" size="sm" variant="outline" onClick={download}><Download aria-hidden />Download</Button>
           </div>
         ) : busy ? (
-          <span className="flex items-center gap-2 text-xs text-muted"><Spinner /> {slow ? "Takes ~30s" : "Checking cache…"}</span>
+          <span className="flex items-center gap-2 text-xs text-muted-foreground"><Spinner /> {slow ? "Takes ~30s" : "Checking cache…"}</span>
         ) : (
-          <button type="button" onClick={generate} className="rounded bg-foreground px-3 py-1 text-xs font-medium text-background">Generate</button>
+          <Button type="button" size="sm" onClick={generate}><Sparkles aria-hidden />Generate</Button>
         )}
       </div>
-      {error && <p role="alert" className="mt-2 text-xs" style={{ color: "var(--low-fg)" }}>{error}. <button type="button" className="underline" onClick={generate}>Retry</button></p>}
+      {error && <p role="alert" className="mt-2 text-xs" style={{ color: "var(--low-fg)" }}>{error}. <button type="button" className="underline underline-offset-2" onClick={generate}>Retry</button></p>}
       {res && <DraftBody md={res.contentMd} claims={claims} id={d.id} />}
     </div>
   );
 }
 
 export function Drafts({ slug, guideId, types, claims = {} }: { slug: string; guideId?: string; types: DraftType[]; claims?: ClaimInfo }) {
-  if (!types.length) return <p className="text-sm text-muted">None.</p>;
+  if (!types.length) return <p className="text-sm text-muted-foreground">None.</p>;
   return <div className="space-y-2">{types.map((d) => <DraftRow key={d.id} slug={slug} guideId={guideId} d={d} claims={claims} />)}</div>;
 }

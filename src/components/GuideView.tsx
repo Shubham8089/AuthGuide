@@ -1,3 +1,4 @@
+import { Ban, Bot, User } from "lucide-react";
 import type { TGuide, TFactBase } from "@/lib/schema";
 import { Drafts, type DraftType } from "./Drafts";
 import { StepsFlow } from "./Flow";
@@ -9,6 +10,7 @@ import { QuickFactsRow } from "./QuickFacts";
 import { Feedback } from "./Feedback";
 import { CollapsibleSection } from "./Collapsible";
 import { TestedChip } from "./TestedChip";
+import { Badge } from "@/components/ui/badge";
 
 const OWNER: Record<string, string> = { developer: "You", agent: "Agent", provider: "Provider", both: "You + agent" };
 
@@ -29,7 +31,7 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
       <QuickFactsRow facts={guide.quickFacts} />
       <TestedChip claims={factBase?.claims ?? []} fallbackDate={factBase?.researchedAt} />
       {factBase && (
-        <p className="mt-2 text-xs text-muted">
+        <p className="mt-3 text-xs text-muted-foreground">
           Researched {new Date(factBase.researchedAt).toLocaleDateString("en", { dateStyle: "medium" })} · {factBase.sourcesUsed.length} sources
           {` · ${factBase.claims.length} claims total`}{high !== null && ` · ${high}% of cited claims High`}
         </p>
@@ -37,21 +39,21 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
 
       {guide.whatChangesThis.length > 0 && (
         <Section title="What changes it">
-          <ul className="list-disc space-y-1 pl-5 text-sm">{guide.whatChangesThis.map((w, i) => <li key={i}>{w}</li>)}</ul>
+          <ul className="list-disc space-y-1.5 pl-5 text-sm marker:text-muted-foreground">{guide.whatChangesThis.map((w, i) => <li key={i}>{w}</li>)}</ul>
         </Section>
       )}
 
       <Section title="Steps">
         <StepsFlow steps={guide.steps} />
-        <ol className="space-y-3">
+        <ol className="space-y-2.5">
           {[...guide.steps].sort((a, b) => a.order - b.order).map((s) => (
             <li key={s.order} id={`step-${s.order}`}>
               <Card>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-border text-xs font-semibold">{s.order}</span>
+                  <span className="flex size-6 items-center justify-center rounded-md bg-secondary text-xs font-semibold tabular-nums">{s.order}</span>
                   <h3 className="font-medium">{s.title}</h3>
-                  <span className="rounded border border-border bg-white px-1.5 py-0.5 text-xs">{OWNER[s.owner]}</span>
-                  <span className="text-xs text-muted">{s.effort}{s.waitTime ? ` · wait ${s.waitTime}` : ""}</span>
+                  <Badge variant="outline">{OWNER[s.owner]}</Badge>
+                  <span className="text-xs text-muted-foreground">{s.effort}{s.waitTime ? ` · wait ${s.waitTime}` : ""}</span>
                 </div>
                 <div className="mt-2"><Markdown text={s.detail} /></div>
                 <div className="mt-2"><ClaimRefs keys={s.claimKeys} claims={claims} /></div>
@@ -68,10 +70,10 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
           <Card>
             <ul className="space-y-2 text-sm">
               {guide.scopes.recommended.map((s) => (
-                <li key={s.name}><code className="rounded bg-border px-1 py-0.5 text-xs">{s.name}</code>{s.tier && <span className="ml-2 text-xs text-muted">{s.tier}</span>} <span className="text-muted">{s.why}</span></li>
+                <li key={s.name}><code className="rounded border border-border bg-secondary px-1 py-0.5 font-mono text-xs">{s.name}</code>{s.tier && <span className="ml-2 text-xs text-muted-foreground">{s.tier}</span>} <span className="text-muted-foreground">{s.why}</span></li>
               ))}
               {guide.scopes.avoid.map((s) => (
-                <li key={s.name}><span className="text-xs font-medium" style={{ color: "var(--low-fg)" }}>Avoid</span> <code className="rounded bg-border px-1 py-0.5 text-xs">{s.name}</code> <span className="text-muted">{s.why}</span></li>
+                <li key={s.name}><span className="inline-flex items-center gap-1 text-xs font-medium" style={{ color: "var(--low-fg)" }}><Ban className="size-3" aria-hidden />Avoid</span> <code className="rounded border border-border bg-secondary px-1 py-0.5 font-mono text-xs">{s.name}</code> <span className="text-muted-foreground">{s.why}</span></li>
               ))}
             </ul>
             <div className="mt-2"><ClaimRefs keys={guide.scopes.claimKeys} claims={claims} /></div>
@@ -113,9 +115,9 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
                   <ConfidencePill level={a.confidence} />
                 </div>
                 <p className="mt-1 text-sm">{a.whenItFits}</p>
-                <p className="mt-1 text-xs text-muted">Setup {a.setupTime}</p>
+                <p className="mt-1 text-xs text-muted-foreground">Setup {a.setupTime}</p>
                 {a.tradeoffs.length > 0 && (
-                  <ul className="mt-2 list-disc pl-5 text-sm text-muted">{a.tradeoffs.map((t, j) => <li key={j}>{t}</li>)}</ul>
+                  <ul className="mt-2 list-disc pl-5 text-sm text-muted-foreground">{a.tradeoffs.map((t, j) => <li key={j}>{t}</li>)}</ul>
                 )}
                 <div className="mt-2"><ClaimRefs keys={a.claimKeys} claims={claims} /></div>
               </Card>
@@ -127,7 +129,7 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
       <Section title="Who does what">
         <div className="grid gap-3 sm:grid-cols-2">
           <Card>
-            <h3 className="mb-2 font-medium">Agent</h3>
+            <h3 className="mb-2 flex items-center gap-1.5 font-medium"><Bot className="size-4 text-muted-foreground" aria-hidden />Agent</h3>
             <ul className="space-y-1 text-sm">
               {guide.agentHelp.agentCanDo.map((t, i) => (
                 <li key={i}>
@@ -137,8 +139,8 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
             </ul>
           </Card>
           <Card>
-            <h3 className="mb-2 font-medium">You</h3>
-            <ul className="list-disc space-y-1 pl-5 text-sm">{guide.agentHelp.youMustDo.map((t, i) => <li key={i}>{t}</li>)}</ul>
+            <h3 className="mb-2 flex items-center gap-1.5 font-medium"><User className="size-4 text-muted-foreground" aria-hidden />You</h3>
+            <ul className="list-disc space-y-1 pl-5 text-sm marker:text-muted-foreground">{guide.agentHelp.youMustDo.map((t, i) => <li key={i}>{t}</li>)}</ul>
           </Card>
         </div>
       </Section>
@@ -151,18 +153,18 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
 
       <Section title="Unknowns">
         {guide.unknowns.length === 0 ? (
-          <p className="text-sm text-muted">None.</p>
+          <p className="text-sm text-muted-foreground">None.</p>
         ) : (
-          <ul className="list-disc space-y-1 pl-5 text-sm">{guide.unknowns.map((u, i) => <li key={i}>{u}</li>)}</ul>
+          <ul className="list-disc space-y-1 pl-5 text-sm marker:text-muted-foreground">{guide.unknowns.map((u, i) => <li key={i}>{u}</li>)}</ul>
         )}
       </Section>
 
       {factBase && (
         <CollapsibleSection title="Claims and sources" id="claims" count={factBase.claims.length}>
-          <div className="rounded-lg border border-border bg-card p-4">
+          <div className="rounded-lg border border-border bg-muted/40 p-4">
             <div className="space-y-2">
               {factBase.claims.map((c) => (
-                <div key={c.key} id={`claim-${c.key}`} className="scroll-mt-4"><div className="mb-1 text-xs text-muted">{c.section} · {c.key}</div><ClaimDetail claim={c} /></div>
+                <div key={c.key} id={`claim-${c.key}`} className="scroll-mt-4"><div className="mb-1 text-xs text-muted-foreground">{c.section} · {c.key}</div><ClaimDetail claim={c} /></div>
               ))}
             </div>
             <h3 className="mb-2 mt-4 text-sm font-medium">Sources</h3>
@@ -170,7 +172,7 @@ export function GuideView({ guide, factBase, slug, guideId }: { guide: TGuide; f
             {factBase.notFound.length > 0 && (
               <>
                 <h3 className="mb-1 mt-4 text-sm font-medium">Not found</h3>
-                <ul className="list-disc pl-5 text-sm text-muted">{factBase.notFound.map((n, i) => <li key={i}>{n}</li>)}</ul>
+                <ul className="list-disc pl-5 text-sm text-muted-foreground">{factBase.notFound.map((n, i) => <li key={i}>{n}</li>)}</ul>
               </>
             )}
           </div>

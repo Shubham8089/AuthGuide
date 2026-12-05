@@ -1,6 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { AppCard, type AppCardData } from "./AppCard";
 import { NotInLibrary } from "./NotInLibrary";
 
@@ -34,17 +36,20 @@ export function Library({ apps }: { apps: AppCardData[] }) {
         }}
       >
         <label htmlFor="q" className="sr-only">App name or website</label>
-        <input
-          id="q" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
-          placeholder="Search apps, or enter a name or site"
-          className="w-full rounded-lg border border-border bg-card px-4 py-3 text-base outline-none focus:border-accent"
-        />
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            id="q" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
+            placeholder="Search apps, or enter a name or site"
+            className="h-11 pl-10 shadow-xs"
+          />
+        </div>
       </form>
       {error && <p role="alert" className="mt-2 text-sm" style={{ color: "var(--low-fg)" }}>{error}</p>}
 
       {n.length >= 2 && matches.length === 0 && <NotInLibrary query={q.trim()} busy={busy} onGenerate={generate} />}
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {matches.map((a) => <AppCard key={a.slug} app={a} />)}
       </div>
     </div>

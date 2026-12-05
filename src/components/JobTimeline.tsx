@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 
 type Ev = { id: number; step: string; message: string };
 type Job = { status: string; appSlug: string | null; error?: string | null; events: Ev[] };
@@ -44,24 +45,24 @@ export function JobTimeline({ jobId }: { jobId: string }) {
       <ol className="space-y-3 border-l border-border pl-5">
         {events.map((e) => (
           <li key={e.id} className="relative text-sm">
-            <span className="absolute -left-[1.6rem] top-1.5 h-2 w-2 rounded-full bg-accent" />
-            <span className="mr-2 text-xs uppercase tracking-wide text-muted">{e.step}</span>{e.message}
+            <span className="absolute -left-[1.55rem] top-2 size-2 rounded-full bg-foreground" />
+            <span className="mr-2 text-xs uppercase tracking-wide text-muted-foreground">{e.step}</span>{e.message}
           </li>
         ))}
         {running && (
-          <li className="relative text-sm text-muted">
-            <span className="absolute -left-[1.7rem] top-1 h-3 w-3 animate-spin rounded-full border-2 border-border border-t-accent" />
+          <li className="relative text-sm text-muted-foreground">
+            <Loader2 className="absolute -left-[1.7rem] top-1 size-3.5 animate-spin" aria-hidden />
             Working…
           </li>
         )}
       </ol>
       {status === "done" && slug && (
-        <p className="mt-6 text-sm">Done. <Link className="text-accent underline" href={`/apps/${slug}`}>Open guide</Link></p>
+        <p className="mt-6 text-sm">Done. <Link className="underline underline-offset-2" href={`/apps/${slug}`}>Open guide</Link></p>
       )}
       {status === "failed" && (
         <div className="mt-6 rounded-lg border border-border bg-card p-4 text-sm">
           <p role="alert" style={{ color: "var(--low-fg)" }}>{error}</p>
-          <Link href="/" className="mt-2 inline-block text-accent underline">Back to library</Link>
+          <Link href="/" className="mt-2 inline-block underline underline-offset-2">Back to library</Link>
         </div>
       )}
     </div>

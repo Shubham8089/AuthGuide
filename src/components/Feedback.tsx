@@ -1,5 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { flagLabel, summaryText, NOTE_MAX, type Answer, type FeedbackAggregate, type Bucket } from "@/lib/feedback";
 
 const SID_KEY = "ag_sid";
@@ -72,22 +76,21 @@ export function Feedback({ slug, guideId, stepOrder, label = "Did this work?" }:
   const flag = agg ? flagLabel(agg.flag) : null;
   const summary = agg ? summaryText(agg) : null;
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-      <span>{label}</span>
+    <div className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
+      <span className="mr-1">{label}</span>
       {(["yes", "somewhat", "no"] as Answer[]).map((a) => (
-        <button key={a} type="button" onClick={() => pick(a)} aria-pressed={picked === a}
-          className={`rounded border px-1.5 py-0.5 ${picked === a ? "border-accent font-medium text-fg" : "border-border hover:border-accent"}`}>
+        <Button key={a} type="button" size="sm" variant={picked === a ? "default" : "outline"} onClick={() => pick(a)} aria-pressed={picked === a} className="h-6 px-2">
           {LABEL[a]}
-        </button>
+        </Button>
       ))}
       {thanks && !asking && <span>Thanks</span>}
       {summary && <span>{summary}</span>}
-      {flag && <span className="rounded-full border border-border px-2 py-0.5 font-medium">{flag}</span>}
+      {flag && <Badge variant="outline">{flag}</Badge>}
       {asking && (
-        <form className="flex w-full items-center gap-1" onSubmit={(e) => { e.preventDefault(); void send(picked!, note.trim()); }}>
-          <input value={note} maxLength={NOTE_MAX} onChange={(e) => setNote(e.target.value)} placeholder="What went wrong? (optional)"
-            className="min-w-0 flex-1 rounded border border-border bg-white px-1.5 py-0.5" />
-          <button type="submit" className="rounded border border-border px-1.5 py-0.5 hover:border-accent">Send</button>
+        <form className={cn("flex w-full items-center gap-1.5")} onSubmit={(e) => { e.preventDefault(); void send(picked!, note.trim()); }}>
+          <Input value={note} maxLength={NOTE_MAX} onChange={(e) => setNote(e.target.value)} placeholder="What went wrong? (optional)"
+            className="h-7 min-w-0 flex-1 px-2 text-xs md:text-xs" />
+          <Button type="submit" size="sm" variant="outline" className="h-7">Send</Button>
         </form>
       )}
     </div>

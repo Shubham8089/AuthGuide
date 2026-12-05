@@ -1,5 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Loader2, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 type Candidate = { domain: string; url: string; title: string; description: string };
 
@@ -29,43 +33,42 @@ export function NotInLibrary({ query, busy, onGenerate }: { query: string; busy:
   const website = typed.trim() || picked;
 
   return (
-    <div className="mt-4 rounded-lg border border-dashed border-border p-4 text-sm">
+    <div className="mt-4 rounded-lg border border-dashed border-border bg-muted/40 p-4 text-sm">
       <p className="mb-3 font-medium">Not in the library.</p>
 
       {cands === null ? (
-        <p className="mb-3 text-muted" aria-live="polite">Looking…</p>
+        <p className="mb-3 flex items-center gap-1.5 text-muted-foreground" aria-live="polite"><Loader2 className="size-3.5 animate-spin" aria-hidden />Looking…</p>
       ) : cands.length ? (
         <>
-        <p className="mb-2 text-muted">Is it one of these?</p>
+        <p className="mb-2 text-muted-foreground">Is it one of these?</p>
         <div className="mb-3 flex flex-wrap gap-2">
           {cands.map((c) => (
             <button
               key={c.domain} type="button" title={c.description || c.title}
               aria-pressed={picked === c.domain}
               onClick={() => { setPicked(picked === c.domain ? null : c.domain); setTyped(""); }}
-              className={`rounded-full border px-3 py-1.5 text-left ${picked === c.domain ? "border-accent bg-card font-medium" : "border-border"}`}
+              className={cn("max-w-full rounded-md border px-3 py-1.5 text-left transition-colors", picked === c.domain ? "border-primary bg-background font-medium ring-1 ring-primary" : "border-border bg-background hover:bg-muted")}
             >
               <span className="block">{c.domain}</span>
-              <span className="block max-w-[16rem] truncate text-xs text-muted">{c.title}</span>
+              <span className="block max-w-[16rem] truncate text-xs font-normal text-muted-foreground">{c.title}</span>
             </button>
           ))}
         </div>
         </>
       ) : (
-        <p className="mb-3 text-muted">{note ?? "Not sure? Enter its website."}</p>
+        <p className="mb-3 text-muted-foreground">{note ?? "Not sure? Enter its website."}</p>
       )}
 
-      <label htmlFor="site" className="mb-1 block text-muted">Or enter its website</label>
-      <input
+      <label htmlFor="site" className="mb-1.5 block text-muted-foreground">Or enter its website</label>
+      <Input
         id="site" value={typed} onChange={(e) => { setTyped(e.target.value); if (e.target.value) setPicked(null); }}
         placeholder="pactbase.in" autoComplete="off" inputMode="url"
-        className="mb-3 w-full rounded-lg border border-border bg-card px-3 py-2 outline-none focus:border-accent"
+        className="mb-3"
       />
-      <button type="button" disabled={busy || !website} onClick={() => website && onGenerate(website)}
-        className="rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50">
-        {busy ? "Starting…" : "Generate guide"}
-      </button>
-      <span className="ml-3 text-muted">~3 min</span>
+      <Button type="button" disabled={busy || !website} onClick={() => website && onGenerate(website)}>
+        {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}{busy ? "Starting…" : "Generate guide"}
+      </Button>
+      <span className="ml-3 text-muted-foreground">~3 min</span>
     </div>
   );
 }
