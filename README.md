@@ -97,36 +97,33 @@ Live generation takes 1 to 4 minutes. Limit: 15 per visitor per day.
 - Approval times and costs are often unpublished. They show as estimates or Unknown.
 - Most claims are sourced, few are tested. Docs rendered only by JavaScript may not be readable.
 
-## Run it
+## Infra
 
-Needs Node 20+, pnpm, a Supabase project, Anthropic and Brave keys.
+**AI and search**
+- Claude Sonnet 5.5 (Anthropic API): writes and cross-checks guides, tailors them.
+- Claude Haiku 5.5 (Anthropic API): bulk fact extraction from docs.
+- Brave Search API: finds official docs and community threads.
+- Composio: referenced as the managed-OAuth alternative, never a dependency.
 
-```bash
-git clone https://github.com/Shubham8089/AuthGuide && cd AuthGuide && pnpm install
-```
+**Cloud and data**
+- Vercel: hosting, serverless functions in Mumbai (`bom1`), cached pages (ISR), auto-deploy on push.
+- Supabase Postgres (ap-south-1): apps, sources, claims, guides, jobs, feedback.
+- GitHub: source and the deploy trigger.
+- logo.dev: app logos as PNG.
 
-```bash
-cp .env.example .env.local
-```
+**App**
+- Next.js 15 and React 19, TypeScript: web app and API routes.
+- Tailwind 4, shadcn/ui with Radix, Geist, Lucide: interface.
+- `next/og`: share images, one per app.
+- Zod: one schema shared by pipeline, API and UI.
 
-| Variable | Purpose |
-|---|---|
-| `ANTHROPIC_API_KEY` | Claude API |
-| `BRAVE_SEARCH_API_KEY` | Web search |
-| `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Database (service key is server only) |
-| `RATE_LIMIT_SALT` | Random string for hashing IPs |
-| `APP_BASE_URL` | Public site URL |
-| `MODEL_EXTRACT`, `MODEL_SYNTH` | Default `claude-haiku-5-5`, `claude-sonnet-5-5` |
-| `NEXT_PUBLIC_LOGO_DEV_TOKEN` | Optional logo.dev token. Letter tiles without it |
+**Reading the web**
+- Readability, linkedom, Turndown: turn docs pages into clean text.
+- DOMPurify and marked: render drafts safely.
+- SSRF guard: blocks private addresses on every fetch.
 
-Run `supabase/migrations/` in order in the Supabase SQL editor. Then:
+**Quality**
+- Vitest: 268 tests. Playwright: browser checks.
+- `pnpm verify-report`: builds [VERIFICATION.md](./VERIFICATION.md) from live data.
 
-```bash
-pnpm dev
-```
-
-```bash
-pnpm test
-```
-
-Never commit secrets. Stack: Next.js 15, Tailwind, shadcn/ui, Supabase, Vercel. Functions run in Mumbai next to the database. Full design and status: [specs.md](./specs.md).
+Setup, env variables and design: [specs.md](./specs.md). Never commit secrets.
