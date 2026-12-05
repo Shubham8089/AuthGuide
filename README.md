@@ -112,8 +112,10 @@ cannot invent citations.
 
 **Guide confidence** (code, `guideConfidence`), over the claims the guide cites:
 
-- High: at least 90% of cited claims are High.
-- Low: at least 30% are Low or Unknown.
+Score = High claims + half of Medium claims, as a share of cited claims.
+
+- High: score of 80% or more.
+- Low: score of 40% or less.
 - Medium: everything else. No cited claims: Unknown.
 
 **Quick facts.** A Yes or No stays only with a verified official quote, or two independent community

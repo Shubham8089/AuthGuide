@@ -9,7 +9,7 @@
 //   Unknown = nothing found.
 //   A conflict drops the level by one.
 //
-// Per guide (guideConfidence), over the claims the guide cites: High if >=90% of them are High; Low if >=30% are Low/Unknown; else Medium.
+// Per guide (guideConfidence), over the claims the guide cites: score = High + half of Medium; High if score >=80%, Low if <=40%, else Medium.
 import type { TClaim } from "./schema";
 
 export type ConfidenceLevel = "high" | "medium" | "low" | "unknown";
@@ -195,8 +195,9 @@ export function guideConfidence(claims: Pick<TClaim, "confidence">[]): Confidenc
   const n = claims.length;
   if (n === 0) return "unknown";
   const c = (l: ConfidenceLevel) => claims.filter((x) => x.confidence === l).length;
-  if (c("high") / n >= 0.9) return "high"; // 9 in 10 claims are High
-  if ((c("low") + c("unknown")) / n >= 0.3) return "low"; // 3 in 10 claims are weak
+  const score = (c("high") + 0.5 * c("medium")) / n; // High = 1, Medium = 0.5, Low/Unknown = 0
+  if (score >= 0.8) return "high";
+  if (score <= 0.4) return "low";
   return "medium";
 }
 

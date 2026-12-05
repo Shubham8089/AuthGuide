@@ -488,7 +488,7 @@ export const Guide = z.object({
     approvalWait: z.string(),              // "None" | "up to 1 week" | "4–8+ weeks" | "Unknown"
     costSummary: z.string().optional(),    // legacy: old guides only; the UI shows "Paid requirements" from cost claims instead
     recommendation: z.string(),            // one clear call, e.g. "Use OAuth unpublished now; publish before customer #25"
-    confidence: Confidence,                // = guideConfidence(cited claims): High if >=90% of cited claims are High; Low if >=30% are Low/Unknown; else Medium
+    confidence: Confidence,                // = guideConfidence(cited claims): score = High + half of Medium; High if >=80%, Low if <=40%, else Medium
     claimKeys: z.array(z.string()),
   }),
   quickFacts: QuickFacts.optional(),       // yes/no chips under the verdict; optional for older guides
@@ -529,7 +529,7 @@ export type TClaim = z.infer<typeof Claim>;
   `lib/paid.ts` shows a `cost` claim only if some supporting evidence has (a) an **official** source tier,
   (b) a verified quote, and (c) a fee a **developer** must pay for OAuth/API access or approval (security
   assessment, paid plan required for API, marketplace/partner fee). End-user pricing and third-party sources never qualify.
-- **Confidence rule** (`guideConfidence`, see §10): High if >=90% of cited claims are High; Low if >=30% are Low/Unknown; else Medium.
+- **Confidence rule** (`guideConfidence`, see §10): score = High + half of Medium; High if >=80%, Low if <=40%, else Medium.
 - Any guide sentence that is not backed by a claim must be phrased as advice ("we recommend…"),
   not as a provider fact.
 
@@ -583,8 +583,8 @@ Adjustments:
 4. **Tested** badge is separate from confidence: set only when a human/agent actually performed the
    step (recorded in `verifications`, method `setup_attempt`) or a safe probe (§12 step 4b) confirmed it.
 
-Guide-level confidence (`verdict.confidence`) = `guideConfidence(cited claims)`: **High** if >=90% of
-cited claims are High; **Low** if >=30% are Low/Unknown; else **Medium**. A
+Guide-level confidence (`verdict.confidence`) = `guideConfidence(cited claims)`: **High** if score >=80%, **Low** if score <=40%, else **Medium**
+(score = High claims + half of Medium claims, over cited claims). A
 `confidenceBreakdown` (counts + short reason) is shown with it.
 
 `confidenceReasons` must be human-readable, e.g.
@@ -1104,7 +1104,7 @@ Read this first after a context reset. It overrides older sections where they co
 ### 27.3 Decisions made
 - Product name AuthGuide. Claude Sonnet 5.5 synth/tailor, Haiku 5.5 extract, Brave search.
 - Rate limit 15 generations/IP/day (150 global, $0.60/run). Vercel limits: research 270s, tailor 95s, drafts 60s.
-- Guide confidence (LIVE): High if >=90% of cited claims High; Low if >=30% Low/Unknown; else Medium. Claim rules in `src/lib/confidence.ts`.
+- Guide confidence (LIVE): score = High + half of Medium; High >=80%, Low <=40%, else Medium. Claim rules in `src/lib/confidence.ts`.
 - Cost shown only when verified; sandbox/sign-up Yes only with a strong cited quote, weak hits = Unknown "Mentioned only; unclear".
 - Probe kept for the demo (user did not drop it). It proves the flow exists, not that setup is approved.
 - Migrations: apply last, together, tracked in `supabase/PENDING.md` (currently none).

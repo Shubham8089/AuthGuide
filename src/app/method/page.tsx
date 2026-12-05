@@ -31,7 +31,7 @@ export default function Method() {
           ))}
           <li className="flex items-start gap-3">
             <span className="w-20 shrink-0 text-xs font-semibold uppercase tracking-wide text-muted">Guide</span>
-            <span><b>High</b> if 90%+ of cited claims are High. <b>Low</b> if 30%+ are Low or Unknown. Else <b>Medium</b>.</span>
+            <span>Score = High claims + half of Medium claims. <b>High</b> at 80%+, <b>Low</b> at 40% or less, else <b>Medium</b>.</span>
           </li>
           <li className="flex items-start gap-3">
             <span className="w-20 shrink-0 text-xs font-semibold uppercase tracking-wide text-muted">Tested</span>
