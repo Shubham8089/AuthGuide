@@ -11,7 +11,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   if (!d) return siteImage();
   const { app, defaultGuide } = d;
   return appImage({
-    name: app.name, website: app.website, category: app.category,
+    name: app.name, slug: app.slug, website: app.website, category: app.category,
     confidence: app.overall_confidence, difficulty: app.difficulty,
     approvalWait: defaultGuide?.verdict.approvalWait ?? app.approval_wait ?? null,
   });

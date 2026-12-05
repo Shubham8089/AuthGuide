@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { SHIELD_PATH, CHECK_PATH } from "@/components/BrandMark";
-import { logoDomain, logoUrl, monogram } from "@/lib/site";
+import { logoDomainFor, logoUrl, monogram } from "@/lib/site";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_TYPE = "image/png";
@@ -72,8 +72,8 @@ const CONF: Record<string, { bg: string; fg: string; border: string; dot: string
 };
 const EFFORT: Record<string, string> = { easy: "Easy", medium: "Medium", hard: "Hard", very_hard: "Very hard" };
 
-async function logoData(website: string | null): Promise<string | null> {
-  const url = logoUrl(logoDomain(website), process.env.NEXT_PUBLIC_LOGO_DEV_TOKEN, 256);
+async function logoData(slug: string | null | undefined, website: string | null): Promise<string | null> {
+  const url = logoUrl(logoDomainFor(slug, website), process.env.NEXT_PUBLIC_LOGO_DEV_TOKEN, 256);
   if (!url) return null;
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(2500) });
@@ -84,7 +84,7 @@ async function logoData(website: string | null): Promise<string | null> {
   }
 }
 
-export type AppOg = { name: string; website: string | null; category: string | null; confidence: string | null; difficulty: string | null; approvalWait?: string | null };
+export type AppOg = { name: string; slug?: string | null; website: string | null; category: string | null; confidence: string | null; difficulty: string | null; approvalWait?: string | null };
 
 function Pill({ bg, fg, border, dot, children }: { bg: string; fg: string; border: string; dot?: string; children: React.ReactNode }) {
   return (
@@ -96,7 +96,7 @@ function Pill({ bg, fg, border, dot, children }: { bg: string; fg: string; borde
 }
 
 export async function appImage(a: AppOg): Promise<ImageResponse> {
-  const logo = await logoData(a.website);
+  const logo = await logoData(a.slug, a.website);
   const m = monogram(a.name);
   const conf = CONF[a.confidence ?? "unknown"] ?? CONF.unknown;
   const effort = a.difficulty && EFFORT[a.difficulty] ? EFFORT[a.difficulty] : null;

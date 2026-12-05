@@ -40,7 +40,7 @@ export default async function AppPage({ params }: P) {
   return (
     <div>
       <header className="mb-8 flex items-start gap-3 sm:gap-4">
-        <AppLogo name={app.name} website={app.website} size={52} className="mt-0.5" />
+        <AppLogo name={app.name} slug={app.slug} website={app.website} size={52} className="mt-0.5" />
         <div className="min-w-0">
         <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-semibold tracking-tight">{app.name}{app.category && <Badge variant="outline" className="font-normal text-muted-foreground">{app.category}</Badge>}</h1>
         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-0 text-sm text-muted-foreground sm:gap-x-4 sm:gap-y-1.5">

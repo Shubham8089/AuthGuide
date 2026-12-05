@@ -15,6 +15,32 @@ export function baseUrl(): string {
 
 const SECOND_LEVEL = new Set(["co", "com", "org", "net", "gov", "ac", "edu"]);
 
+/**
+ * Better logo domain per app slug, for apps whose stored website is a vendor parent (Jira -> atlassian.com would give the
+ * Atlassian mark; drive.google.com -> google.com gives Google's). Edit freely; unlisted slugs derive from the website.
+ * Jira stays on atlassian.com: logo.dev serves one mark per registrable domain and jira.atlassian.com resolves to it too.
+ */
+export const LOGO_DOMAIN_OVERRIDES: Record<string, string> = {
+  jira: "atlassian.com",
+  "google-drive": "drive.google.com",
+  "google-calendar": "calendar.google.com",
+  slack: "slack.com",
+  notion: "notion.so",
+  hubspot: "hubspot.com",
+  github: "github.com",
+  linear: "linear.app",
+  salesforce: "salesforce.com",
+  linkedin: "linkedin.com",
+  "microsoft-teams": "teams.microsoft.com",
+  outlook: "outlook.com",
+  "zoho-crm": "zoho.com",
+};
+
+/** Logo domain for an app: the slug override when present, else derived from its website. */
+export function logoDomainFor(slug: string | null | undefined, website: string | null | undefined): string | null {
+  return (slug && LOGO_DOMAIN_OVERRIDES[slug]) || logoDomain(website);
+}
+
 /** Registrable domain of a website or host ("https://www.docs.example.co.uk/x" -> "example.co.uk"). Null when unparseable. */
 export function logoDomain(website: string | null | undefined): string | null {
   if (!website) return null;

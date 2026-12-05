@@ -10,7 +10,7 @@ export default async function Image({ params }: { params: Promise<{ guideId: str
   const r = await getGuideById((await params).guideId);
   if (!r) return siteImage();
   return appImage({
-    name: r.app.name, website: r.app.website, category: r.app.category,
+    name: r.app.name, slug: r.app.slug, website: r.app.website, category: r.app.category,
     confidence: r.guide.verdict.confidence, difficulty: r.guide.verdict.difficulty,
     approvalWait: r.guide.verdict.approvalWait,
   });

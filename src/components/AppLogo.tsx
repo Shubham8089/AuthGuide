@@ -1,17 +1,17 @@
 "use client";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { logoDomain, logoUrl, monogram } from "@/lib/site";
+import { logoDomain, logoDomainFor, logoUrl, monogram } from "@/lib/site";
 
 /**
  * App logo from logo.dev with a monogram fallback. Falls back when the token is missing,
  * the domain cannot be derived, or the image fails to load (fallback=404).
  */
 export function AppLogo({
-  name, website, domain, size = 32, className,
-}: { name: string; website?: string | null; domain?: string | null; size?: number; className?: string }) {
+  name, slug, website, domain, size = 32, className,
+}: { name: string; slug?: string | null; website?: string | null; domain?: string | null; size?: number; className?: string }) {
   const [failed, setFailed] = useState(false);
-  const d = domain ?? logoDomain(website);
+  const d = domain ?? logoDomainFor(slug, website);
   const src = logoUrl(d, process.env.NEXT_PUBLIC_LOGO_DEV_TOKEN, 128);
   const box = { width: size, height: size };
   if (src && !failed) {

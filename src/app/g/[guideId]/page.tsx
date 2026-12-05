@@ -48,7 +48,7 @@ export default async function SharedGuide({ params }: P) {
       <Link href={`/apps/${r.app.slug}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-3.5" aria-hidden />{r.app.name}</Link>
       <div className="mb-6 mt-2 flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-4">
-          <AppLogo name={r.app.name} website={r.app.website} size={48} className="mt-0.5" />
+          <AppLogo name={r.app.name} slug={r.app.slug} website={r.app.website} size={48} className="mt-0.5" />
           <div className="min-w-0">
           <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-semibold tracking-tight">{r.app.name} plan{r.app.category && <Badge variant="outline" className="font-normal text-muted-foreground">{r.app.category}</Badge>}</h1>
           {tags.length > 0 ? (
