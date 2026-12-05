@@ -15,10 +15,10 @@ const buttonVariants = cva(
         link: "text-foreground underline underline-offset-4 hover:text-muted-foreground",
       },
       size: {
-        default: "h-9 px-4 py-2",
-        sm: "h-7 gap-1 rounded-md px-2.5 text-xs",
+        default: "h-9 px-4 py-2 max-sm:min-h-11",
+        sm: "h-7 gap-1 rounded-md px-2.5 text-xs max-sm:min-h-11 max-sm:px-3",
         lg: "h-10 px-6",
-        icon: "size-9",
+        icon: "size-9 max-sm:size-11",
       },
     },
     defaultVariants: { variant: "default", size: "default" },

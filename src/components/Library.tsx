@@ -21,10 +21,10 @@ export function Library({ apps }: { apps: AppCardData[] }) {
     try {
       const res = await fetch("/api/generate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(website ? { query: q.trim(), website } : { query: q.trim() }) });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error?.message ?? "Request failed");
+      if (!res.ok) throw new Error(data?.error?.message ?? "Could not start the research. Try again.");
       router.push(data.slug ? `/apps/${data.slug}` : `/jobs/${data.jobId}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong");
+      setError(e instanceof Error ? e.message : "Could not start the research. Try again.");
       setBusy(false);
     }
   }
@@ -59,7 +59,7 @@ export function Library({ apps }: { apps: AppCardData[] }) {
             Try:
             {EXAMPLES.map((name) => {
               const hit = apps.find((a) => a.name.toLowerCase() === name.toLowerCase());
-              const cls = "rounded-md border border-border bg-background px-2.5 py-0.5 text-[13px] text-foreground transition-colors hover:bg-muted";
+              const cls = "inline-flex min-h-11 items-center rounded-md border border-border bg-background px-3 text-[13px] text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8 sm:px-2.5";
               return hit
                 ? <Link key={name} href={`/apps/${hit.slug}`} className={cls}>{name}</Link>
                 : <button key={name} type="button" onClick={() => setQ(name)} className={cls}>{name}</button>;
@@ -72,7 +72,8 @@ export function Library({ apps }: { apps: AppCardData[] }) {
       </section>
 
       <section className="border-t border-border pt-8">
-        <h2 className="text-lg font-semibold tracking-tight">Browse all apps</h2>
+        <h2 className="text-lg font-semibold tracking-tight">All guides<span className="ml-2 text-sm font-normal text-muted-foreground">{matches.length}</span></h2>
+        {apps.length === 0 && <p className="mt-4 text-sm text-muted-foreground">No guides yet. Search for an app above to research the first one.</p>}
         <div className="mt-4 flex flex-wrap gap-3">
           {matches.map((a) => <div key={a.slug} className="grow basis-full sm:basis-[calc(50%-0.375rem)] lg:basis-[calc(33.333%-0.5rem)]"><AppCard app={a} /></div>)}
         </div>

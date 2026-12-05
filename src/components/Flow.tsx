@@ -65,7 +65,7 @@ export function ProcessFlow() {
         <path d="M360 166V210" {...line} />
         <text x={374} y={192} fontSize={11} fontWeight={600} fill="#b42318">No</text>
         <rect x={170} y={210} width={380} height={166} rx={10} fill="#f7f7f5" stroke={STROKE} strokeDasharray="5 4" />
-        <text x={360} y={232} textAnchor="middle" fontSize={12.5} fontWeight={700} fill={INK}>Live research · 1–4 min</text>
+        <text x={360} y={232} textAnchor="middle" fontSize={12.5} fontWeight={700} fill={INK}>Live research · 1 to 4 min</text>
         {RESEARCH_ROW1.map((r, i) => (
           <g key={r}>
             <Chip x={186 + i * 92} y={248} label={r} />

@@ -280,3 +280,9 @@ sharing and comments · browser-assisted setup where providers allow it.
 - `src/lib/schema.ts` is the contract between pipeline, API and UI — change it deliberately.
 - Never hand-write provider facts into the database; fix prompts, sources, or the rubric and re-run research.
 - Never commit secrets. Environment variable names live in `.env.example`.
+
+
+## Environment
+
+- `NEXT_PUBLIC_LOGO_DEV_TOKEN`: optional publishable logo.dev token. Without it, app logos fall back to a letter tile.
+- `APP_BASE_URL`: public site URL used for canonical links, share images and the sitemap. Defaults to `https://authguide.vercel.app`.

@@ -1,7 +1,7 @@
 "use client";
 import DOMPurify from "dompurify";
 import { useEffect, useMemo, useState } from "react";
-import { Download, Loader2, Sparkles } from "lucide-react";
+import { Download, FileText, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CopyButton } from "./CopyButton";
@@ -61,10 +61,10 @@ function DraftRow({ slug, guideId, d, claims }: { slug: string; guideId?: string
         body: JSON.stringify({ slug, ...(guideId ? { guideId } : {}), artifactId: d.id }),
       });
       const data = await r.json();
-      if (!r.ok) throw new Error(data?.error?.message ?? "Failed");
+      if (!r.ok) throw new Error(data?.error?.message ?? "Could not write the draft");
       setRes({ ...(data.artifact as Omit<Result, "cached">), cached: data.cached === true || Date.now() - t0 < 2000 });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed");
+      setError(e instanceof Error ? e.message : "Could not write the draft");
     } finally { setBusy(false); }
   }
 
@@ -82,14 +82,14 @@ function DraftRow({ slug, guideId, d, claims }: { slug: string; guideId?: string
         <h3 className="text-sm font-medium">{d.title}</h3>
         {res ? (
           <div className="flex items-center gap-2">
-            {res.cached && <Badge variant="outline" className="text-muted-foreground">Cached</Badge>}
+            {res.cached && <Badge variant="outline" className="text-muted-foreground">Saved draft</Badge>}
             <CopyButton text={res.contentMd} />
             <Button type="button" size="sm" variant="outline" onClick={download}><Download aria-hidden />Download</Button>
           </div>
         ) : busy ? (
-          <span className="flex items-center gap-2 text-xs text-muted-foreground"><Spinner /> {slow ? "Takes ~30s" : "Checking cache…"}</span>
+          <span className="flex items-center gap-2 text-xs text-muted-foreground"><Spinner /> {slow ? "Writing. About 30 seconds" : "Checking for a saved draft"}</span>
         ) : (
-          <Button type="button" size="sm" onClick={generate}><Sparkles aria-hidden />Generate</Button>
+          <Button type="button" size="sm" onClick={generate}><FileText aria-hidden />Draft this</Button>
         )}
       </div>
       {error && <p role="alert" className="mt-2 text-xs" style={{ color: "var(--low-fg)" }}>{error}. <button type="button" className="underline underline-offset-2" onClick={generate}>Retry</button></p>}

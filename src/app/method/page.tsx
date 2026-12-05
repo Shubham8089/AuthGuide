@@ -1,7 +1,11 @@
 import { ProcessFlow } from "@/components/Flow";
 import { ConfidencePill } from "@/components/ui";
 
-export const metadata = { title: "Method · AuthGuide" };
+export const metadata = {
+  title: "Method",
+  description: "How AuthGuide researches a provider, checks every quote against the source page and scores confidence in code.",
+  alternates: { canonical: "/method" },
+};
 
 const rules: [string, string][] = [
   ["high", "Official source + verified exact quote + fresh + no conflict."],
@@ -13,7 +17,10 @@ const rules: [string, string][] = [
 export default function Method() {
   return (
     <article className="mx-auto max-w-2xl space-y-10 text-[15px]">
-      <h1 className="text-3xl font-semibold tracking-tight">Method</h1>
+      <div>
+        <h1 className="text-3xl font-semibold tracking-tight">Method</h1>
+        <p className="mt-2 text-base text-muted-foreground">How a guide is researched, checked and scored.</p>
+      </div>
 
       <section>
         <h2 className="mb-3 text-lg font-semibold tracking-tight">Flow</h2>
@@ -53,7 +60,7 @@ export default function Method() {
       <section>
         <h2 className="mb-3 text-lg font-semibold tracking-tight">Limits</h2>
         <ul className="list-disc space-y-1.5 pl-5 marker:text-muted-foreground">
-          <li>Docs change. Check the date.</li>
+          <li>Docs change. Check the research date.</li>
           <li>Times and costs are estimates.</li>
           <li>Agent drafts. You submit.</li>
         </ul>

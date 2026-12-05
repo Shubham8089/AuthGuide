@@ -79,18 +79,18 @@ export function Feedback({ slug, guideId, stepOrder, label = "Did this work?" }:
     <div className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
       <span className="mr-1">{label}</span>
       {(["yes", "somewhat", "no"] as Answer[]).map((a) => (
-        <Button key={a} type="button" size="sm" variant={picked === a ? "default" : "outline"} onClick={() => pick(a)} aria-pressed={picked === a} className="h-6 px-2">
+        <Button key={a} type="button" size="sm" variant={picked === a ? "default" : "outline"} onClick={() => pick(a)} aria-pressed={picked === a} className="px-2.5">
           {LABEL[a]}
         </Button>
       ))}
-      {thanks && !asking && <span>Thanks</span>}
+      {thanks && !asking && <span>Thanks for the feedback.</span>}
       {summary && <span>{summary}</span>}
       {flag && <Badge variant="outline">{flag}</Badge>}
       {asking && (
         <form className={cn("flex w-full items-center gap-1.5")} onSubmit={(e) => { e.preventDefault(); void send(picked!, note.trim()); }}>
-          <Input value={note} maxLength={NOTE_MAX} onChange={(e) => setNote(e.target.value)} placeholder="What went wrong? (optional)"
-            className="h-7 min-w-0 flex-1 px-2 text-xs md:text-xs" />
-          <Button type="submit" size="sm" variant="outline" className="h-7">Send</Button>
+          <Input value={note} maxLength={NOTE_MAX} onChange={(e) => setNote(e.target.value)} placeholder="What went wrong? Optional"
+            className="h-9 min-w-0 flex-1 px-2 text-xs md:text-xs max-sm:h-11" />
+          <Button type="submit" size="sm" variant="outline" >Send</Button>
         </form>
       )}
     </div>

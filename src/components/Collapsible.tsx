@@ -30,7 +30,7 @@ export function CollapsibleSection({ title, count, children, id }: { title: stri
   return (
     <section id={id} ref={ref} className="mt-6 md:mt-10">
       <Collapsible open={open} onOpenChange={setOpen} className="group">
-        <CollapsibleTrigger className="mb-3 flex w-full items-center justify-between gap-2 rounded-lg border border-border bg-muted/60 px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
+        <CollapsibleTrigger className="mb-3 flex w-full items-center justify-between gap-2 rounded-lg border border-border bg-muted/60 px-3 py-2 min-h-11 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
           <h2 className="text-base font-semibold tracking-tight">{title}{count !== undefined && <span className="ml-2 text-sm font-normal text-muted-foreground">{count}</span>}</h2>
           <ChevronDown aria-hidden className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
         </CollapsibleTrigger>
