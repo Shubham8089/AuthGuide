@@ -1,8 +1,5 @@
-# Pending DB migrations (apply together, last)
+# Pending DB migrations
 
-Not applied yet, by request. Apply once when all features are done.
+None. `0002_feedback.sql` was applied on 2026-12-05.
 
-- `migrations/0002_feedback.sql`: `feedback` table for "Did this work?" (Yes / Somewhat / No).
-  Until applied, `/api/feedback` must fail soft (return 503, UI hides the buttons).
-
-Add new items here instead of applying them one at a time.
+Add new items here and apply them together, last.

@@ -1,5 +1,7 @@
 # Verification report
 
+> Pre-generated snapshot. Run `pnpm verify-report -- --base <url>` to replace it with a report generated from live data.
+
 Run date: 2026-12-05 · Live app: https://authguide.vercel.app
 
 ## 1. Attio guide vs. official docs (manual check)

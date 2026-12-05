@@ -18,7 +18,7 @@ const RULES: Rule[] = [
   },
   {
     key: DETECT_KEYS.signup, section: "registration", statement: "Official page offers self-serve sign-up.",
-    re: /\b(?:sign[- ]?up|get started|start free|create (?:an |your )?account|register)\b/i,
+    re: /\b(?:sign[- ]?up|create (?:an |your )?account|register)\b/i,
   },
   {
     key: DETECT_KEYS.freeTier, section: "registration", statement: "Official page mentions a free plan or trial.",

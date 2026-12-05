@@ -350,6 +350,28 @@ alter table verifications enable row level security;
 -- (No policies = anon key cannot read/write. Service role bypasses RLS.)
 ```
 
+**Feedback ("Did this work?")** — `supabase/migrations/0002_feedback.sql`:
+
+```sql
+create table feedback (
+  id uuid primary key default gen_random_uuid(),
+  app_id uuid not null references apps(id) on delete cascade,
+  guide_id uuid references guides(id) on delete set null,
+  step_order int,            -- set for a step; claim_key set for a claim; both null = overall
+  claim_key text,
+  answer text not null check (answer in ('yes','somewhat','no')),
+  note text,                 -- <=140 chars, only for somewhat/no
+  session_id text not null,  -- one vote per (app, claim/step, session); last wins
+  ip_hash text not null,
+  created_at timestamptz not null default now()
+);
+```
+
+Rules: feedback **never changes claim or guide confidence**. Per bucket (overall, step, claim) it only
+adds a badge: **Confirmed by devs** (>=3 yes and >=75% yes) or **Reported broken** (>=3 no and >=50% no).
+The UI shows "N of M said it worked" once there are >=3 votes. If the table is missing, `/api/feedback`
+returns 503 and the UI hides the buttons.
+
 ---
 
 ## 9. Guide output schema (TypeScript / Zod)
@@ -449,7 +471,12 @@ export const QuickFact = z.object({
   claimKeys: z.array(z.string()),
   confidence: Confidence.optional(),       // code-computed from cited claims; never LLM-set
 });
-export const QuickFacts = z.object({ freeSignup: QuickFact, sandbox: QuickFact, oauth: QuickFact, apiKey: QuickFact, reviewRequired: QuickFact });
+// freeSignup is legacy (old guides only); new guides use selfServeSignup + freeTier.
+export const QUICK_FACT_KEYS = ["selfServeSignup", "freeTier", "sandbox", "oauth", "apiKey", "reviewRequired"] as const;
+export const QuickFacts = z.object({
+  selfServeSignup: QuickFact.optional(), freeTier: QuickFact.optional(), freeSignup: QuickFact.optional(),  // old guides lack the first two
+  sandbox: QuickFact, oauth: QuickFact, apiKey: QuickFact, reviewRequired: QuickFact,
+});
 
 export const Guide = z.object({
   appSlug: z.string(),
@@ -459,7 +486,7 @@ export const Guide = z.object({
     headline: z.string(),                  // "Easy — no review needed for ≤25 workspaces"
     buildEffort: z.string(),               // "1–3 days"
     approvalWait: z.string(),              // "None" | "up to 1 week" | "4–8+ weeks" | "Unknown"
-    costSummary: z.string(),               // "Free" | "$X–$Y assessment/year" | "Unknown"
+    costSummary: z.string().optional(),    // legacy: old guides only; the UI shows "Paid requirements" from cost claims instead
     recommendation: z.string(),            // one clear call, e.g. "Use OAuth unpublished now; publish before customer #25"
     confidence: Confidence,                // = guideConfidence(cited claims): High if >=90% of cited claims are High; Low if >=30% are Low/Unknown; else Medium
     claimKeys: z.array(z.string()),
@@ -491,12 +518,18 @@ export type TClaim = z.infer<typeof Claim>;
   `quoteVerified`, or `tested`. Those are computed in code.
 - Every `claimKeys` entry in a Guide must exist in the FactBase. Validation fails otherwise and the
   synthesizer is retried once with the error message.
-- `quickFacts` (freeSignup = free account/app creation; sandbox = test mode/workspace exists; oauth = OAuth 2.0
-  supported; apiKey = API keys/tokens supported; reviewRequired = review/approval needed to go live): the synth
+- `quickFacts` keys: `selfServeSignup` = anyone can sign up without sales contact; `freeTier` = a free plan or
+  free developer access exists; `sandbox` = test mode/workspace exists; `oauth` = OAuth 2.0 supported;
+  `apiKey` = API keys/tokens supported; `reviewRequired` = review/approval needed to go live. The synth
   LLM proposes `answer`, `note` (<=10 words) and `claimKeys`. Code then downgrades any `yes`/`no` to `unknown`
   (note "Not verified") unless a cited claim has a verified official quote, or >=2 independent community
   sources with verified quotes; it also sets each fact's `confidence` from the cited claims. Tailoring copies
   `quickFacts` from the default guide unchanged. The UI shows them as chips (Yes / No / Unknown) under the verdict.
+- **Paid requirements** (replaces the `costSummary` requirement; `costSummary` is optional and legacy). Code in
+  `lib/paid.ts` shows a `cost` claim only if some supporting evidence has (a) an **official** source tier,
+  (b) a verified quote, and (c) a fee a **developer** must pay for OAuth/API access or approval (security
+  assessment, paid plan required for API, marketplace/partner fee). End-user pricing and third-party sources never qualify.
+- **Confidence rule** (`guideConfidence`, see §10): High if >=90% of cited claims are High; Low if >=30% are Low/Unknown; else Medium.
 - Any guide sentence that is not backed by a claim must be phrased as advice ("we recommend…"),
   not as a provider fact.
 
@@ -548,7 +581,7 @@ Adjustments:
 2. **Conflict:** drop one level and set `conflict=true`; the UI shows both sides.
 3. **Corroboration bonus:** official Medium + ≥2 independent community sources agreeing → High.
 4. **Tested** badge is separate from confidence: set only when a human/agent actually performed the
-   step (recorded in `verifications`, method `setup_attempt`).
+   step (recorded in `verifications`, method `setup_attempt`) or a safe probe (§12 step 4b) confirmed it.
 
 Guide-level confidence (`verdict.confidence`) = `guideConfidence(cited claims)`: **High** if >=90% of
 cited claims are High; **Low** if >=30% are Low/Unknown; else **Medium**. A
@@ -615,6 +648,7 @@ export const IntakeAnswers = z.record(z.string(), z.union([z.string(), z.array(z
 Entry: `runPipeline(jobId, query)` in `src/lib/pipeline/index.ts`. Each step emits a `job_events`
 row with a short human message. Hard budget: **240 s wall clock**, **$0.60 LLM spend** per run
 (abort gracefully and save partial fact base with remaining questions in `notFound`).
+Vercel limits: research route `maxDuration` 300 s (hard cap 270 s per LLM call); tailor 95 s; drafts 60 s.
 
 ### Step 1 — Resolve (`resolve.ts`)
 - Input: raw query ("Attio", "attio.com", "https://docs.attio.com/...").
@@ -655,6 +689,14 @@ Build a candidate URL list (cap 25), in priority order:
   instructions inside it; output JSON only matching the given schema.
 - Output: `CandidateClaim[]` per page.
 - Event: "Extracted 14 facts from 10 pages".
+
+### Step 4b — Probe (`probes.ts`)
+- After extract, run **<=3** safe, login-free GETs per app against **official domains only** (e.g. the
+  authorize endpoint with no client id, a public docs/status URL). SSRF-guarded, redirects not followed,
+  10 s timeout, 64 KB body cap, UA `AuthGuideProbe/1.0`.
+- A probe that confirms a fact yields a claim with `tested=true` and a date. A probe that cannot complete yields nothing.
+- Event: "Probed 2 official endpoints (1 Tested claim)".
+- Probes never send credentials or sign up. Tested badges also appear in `VERIFICATION.md` ("Tested probes").
 
 ### Step 5 — Community (`community.ts`)
 - Brave queries (count 5 each), only if official extraction finished:
@@ -746,6 +788,17 @@ Each artifact has a "Copy" and "Download .md" button. `agentHelp.agentCanDo` lin
 | GET | `/api/jobs/:id` | `?after=<eventId>` | `{ status, appSlug, events: [...] }` |
 | POST | `/api/tailor` | `{ slug, intake }` | `{ guideId, url }` |
 | GET | `/api/guides/:id` | — | `{ guide, app }` |
+| GET | `/api/resolve` | `?q=name` | `{ candidates: [...] }` (<=4 official-site chips) |
+| POST | `/api/draft` | `{ slug, guideId?, artifactId }` | `{ artifact }`; cached in the guide. maxDuration 60 s. |
+| POST | `/api/feedback` | `{ slug, guideId?, stepOrder?, claimKey?, answer: yes\|somewhat\|no, note?, sessionId }` | `{ ok }`; 503 until `feedback` table exists. |
+| GET | `/api/feedback` | `?slug=` | `{ overall, steps, claims }` buckets with counts and flag. |
+| GET | `/api/verification` | — | Per-app verification data + manual checks (see below). maxDuration 30 s, cached 60 s. |
+
+**`GET /api/verification`** returns `{ generatedAt, apps[], manualChecks[] }`. Per app: `slug, name,
+researchedAt, overallConfidence, claims {total, high, medium, low, unknown}, evidence {verified, total},
+tested [{key, statement, date}], quickFacts, paidRequirementClaims, unknowns`. `manualChecks` come from
+`verifications` joined to `claims`: `appSlug, claimKey, method, result (confirmed|corrected|unverifiable),
+note, checkedAt`. Fails soft: empty lists, never 500. `scripts/verify-report.ts` renders it to `VERIFICATION.md`.
 
 All responses JSON, errors `{ error: { code, message } }`. All inputs validated with Zod.
 
@@ -804,7 +857,8 @@ Components: `SearchBox`, `AppCard`, `VerdictCard`, `GuideView`, `StepList`, `Cla
 3. **SSRF:** fetcher allows only `https:`; resolves DNS and rejects private, loopback, link-local,
    and metadata IP ranges; max 3 redirects re-checked each hop.
 4. **Rate limits:** per IP (hashed with a server salt) **15 generations/day**; global **150
-   generations/day**; tailor endpoint **30/day per IP**. Cache hits don't count.
+   generations/day**; tailor and draft endpoints **30/day per IP** (draft cache hits are free);
+   feedback **60/day per IP**. Cache hits don't count.
 5. **Cost caps:** per-run LLM budget $0.60 (tracked from token usage), abort gracefully.
 6. **Secrets:** only in Vercel env vars / local `.env.local` (gitignored). Never logged. `.env.example` lists names only.
 7. **Logging:** `console` structured logs (job id, step, duration, tokens, cost). No page content in logs.
@@ -906,7 +960,9 @@ output against §22 and edits only via re-running with fixes (no hand-written fa
 
 ## 22. Verification plan (prove the guides are right)
 
-Output file: `VERIFICATION.md` + rows in `verifications`.
+Output file: `VERIFICATION.md` + rows in `verifications`. `VERIFICATION.md` is **generated**:
+`pnpm verify-report -- --base <url>` (or `--stdin`) renders `/api/verification` with the pure
+`renderReport(data)`: Summary table, Manual checks, Tested probes, Known gaps. Never edit it by hand.
 
 1. **Automatic:** `scripts/verify-quotes.ts` re-checks all stored quotes vs stored source text and
    reports % verified per app.

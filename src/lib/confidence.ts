@@ -10,10 +10,6 @@
 //   A conflict drops the level by one.
 //
 // Per guide (guideConfidence), over the claims the guide cites: High if >=90% of them are High; Low if >=30% are Low/Unknown; else Medium.
-// (old text follows)
-//   High   = >=80% of cited claims High and none Low/Unknown.
-//   Low    = >=25% of cited claims Low/Unknown.
-//   Medium = everything else.   No cited claims -> Unknown.
 import type { TClaim } from "./schema";
 
 export type ConfidenceLevel = "high" | "medium" | "low" | "unknown";
