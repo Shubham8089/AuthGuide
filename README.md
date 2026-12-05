@@ -2,11 +2,7 @@
 
 **Build OAuth for any app, faster.** A step-by-step setup and approval guide for every provider, with sources and a trust rating on each line.
 
-[Live app](https://authguide.vercel.app) · [Verification report](./VERIFICATION.md) · [Build spec](./specs.md)
-
-![Home](docs/screenshots/home.png)
-
-![Guide](docs/screenshots/guide-desktop.png)
+[Live app](https://authguide.vercel.app) · 
 
 ---
 
