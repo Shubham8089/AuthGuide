@@ -212,7 +212,8 @@ describe("guideConfidence (guide-level, not lowest-of)", () => {
   it(">=25% Low/Unknown -> Low", () => {
     expect(guideConfidence(mk(6, 0, 2, 2))).toBe("low");
     expect(guideConfidence(mk(3, 0, 1))).toBe("low");
-    expect(guideConfidence(mk(7, 0, 2, 1))).toBe("medium"); // 30% -> low? 3/10 weak
+    expect(guideConfidence(mk(7, 0, 2, 1))).toBe("low"); // 30% weak
+    expect(guideConfidence(mk(7, 1, 2))).toBe("medium"); // 20% weak
   });
   it("no cited claims -> Unknown", () => expect(guideConfidence([])).toBe("unknown"));
   it("breakdown counts and short reason", () => {
