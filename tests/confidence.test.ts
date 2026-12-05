@@ -208,14 +208,16 @@ describe("guideConfidence (guide-level, not lowest-of)", () => {
   it("3 High -> High", () => expect(guideConfidence(mk(3))).toBe("high"));
   it("9 High + 1 Medium of 10 -> High", () => expect(guideConfidence(mk(9, 1))).toBe("high"));
   it("48 High + 1 Low of 49 (98%) -> High", () => expect(guideConfidence(mk(48, 0, 1))).toBe("high"));
-  it("8 High + 2 Medium of 10 (80%) -> Medium", () => expect(guideConfidence(mk(8, 2))).toBe("medium"));
-  it("5 High + 5 Medium of 10 -> Medium", () => expect(guideConfidence(mk(5, 5))).toBe("medium"));
+  it("8 High + 2 Medium of 10 (score 90%) -> High", () => expect(guideConfidence(mk(8, 2))).toBe("high"));
+  it("5 High + 5 Medium of 10 (score 75%) -> Medium", () => expect(guideConfidence(mk(5, 5))).toBe("medium"));
   it("one Low in 10 still High (90%)", () => expect(guideConfidence(mk(9, 0, 1))).toBe("high"));
-  it(">=30% Low/Unknown -> Low", () => {
-    expect(guideConfidence(mk(7, 0, 3))).toBe("low"); // 30% weak
-    expect(guideConfidence(mk(5, 0, 3, 2))).toBe("low");
-    expect(guideConfidence(mk(7, 2, 1))).toBe("medium"); // 10% weak, 70% High
-    expect(guideConfidence(mk(8, 0, 2))).toBe("medium"); // 80% High, 20% weak
+  it("score = High + half Medium: High >=80%, Low <=40%, else Medium", () => {
+    expect(guideConfidence(mk(4, 0, 3, 3))).toBe("low"); // score 40%
+    expect(guideConfidence(mk(3, 0, 5, 2))).toBe("low"); // score 30%
+    expect(guideConfidence(mk(5, 0, 3, 2))).toBe("medium"); // score 50%
+    expect(guideConfidence(mk(7, 0, 3))).toBe("medium"); // score 70%
+    expect(guideConfidence(mk(7, 2, 1))).toBe("high"); // score 80%
+    expect(guideConfidence(mk(8, 0, 2))).toBe("high"); // score 80%
   });
   it("no cited claims -> Unknown", () => expect(guideConfidence([])).toBe("unknown"));
   it("breakdown counts and short reason", () => {
